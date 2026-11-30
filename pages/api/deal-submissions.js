@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
-import { dealsInbox, sendEmail, siteOrigin } from "../../lib/email";
+import { dealsInbox, escapeHtml, sendEmail, siteOrigin } from "../../lib/email";
+import { ensureBorrowerAccount } from "../../lib/borrowerPortal";
 import { contactTypeForDeal, logActivity, upsertContact } from "../../lib/crm";
 import { BUSINESS_PRODUCTS, num, PRODUCTS, screenDeal } from "../../lib/underwriting";
 
@@ -122,17 +123,33 @@ export default async function handler(req, res) {
     integrationErrors.push({ key: "notificationEmail", message: error.message });
   }
 
+  // Borrower portal: create or link the borrower's login, then send one confirmation email
+  // with the portal button. If the portal step fails the borrower still gets a confirmation.
+  let portal = null;
   try {
+    portal = await ensureBorrowerAccount(supabase, { email: lead.contactEmail, name: lead.contactName, phone: lead.contactPhone, company: lead.companyName || lead.businessName }, origin);
+    update.borrower_user_id = portal.userId;
+    update.portal_invited_at = new Date().toISOString();
+  } catch (error) {
+    integrationErrors.push({ key: "borrowerPortal", message: error.message });
+  }
+
+  try {
+    const first = escapeHtml(lead.contactName.split(" ")[0]);
+    const portalButton = portal?.link
+      ? `<p style="margin:22px 0"><a href="${escapeHtml(portal.link)}" style="background:#d5ad62;color:#11100b;padding:13px 24px;text-decoration:none;font-weight:bold;display:inline-block">${portal.isNew ? "Set Up Your Borrower Portal" : "Open Your Borrower Portal"}</a></p><p>${portal.isNew ? "Create your password to track your deal, upload documents, see any fees and message our team." : "This deal has been added to your existing portal account."}</p>`
+      : "<p>If anything changes or you have documents to add, reply to this email or call 720-817-4277.</p>";
     await sendEmail({
       to: lead.contactEmail,
       subject: "We received your deal | New Vine Capital",
       replyTo: notifyTo,
+      html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#111;max-width:560px"><p>Hi ${first},</p><p>Thanks for sending your ${escapeHtml(screen.productLabel)} request to New Vine Capital. Our team will review it and follow up with next steps.</p>${portalButton}<p>New Vine Capital<br>deals@newvinecapital.com | 720-817-4277</p><p style="font-size:12px;color:#666">This confirms receipt only. It is not a loan approval or commitment. All financing is subject to underwriting and final approval.</p></div>`,
       text: [
         `Hi ${lead.contactName.split(" ")[0]},`,
         "",
-        `Thanks for sending your ${screen.productLabel} request to New Vine Capital. Our team will review it and follow up with next steps or any questions.`,
+        `Thanks for sending your ${screen.productLabel} request to New Vine Capital. Our team will review it and follow up with next steps.`,
         "",
-        "If anything changes or you have documents to add, reply to this email or call 720-817-4277.",
+        portal?.link ? `Use the "${portal.isNew ? "Set Up Your Borrower Portal" : "Open Your Borrower Portal"}" button in this email to track your deal and upload documents.` : "If you have documents to add, reply to this email or call 720-817-4277.",
         "",
         "New Vine Capital",
         "deals@newvinecapital.com | 720-817-4277",

@@ -3,7 +3,7 @@ import PortalLayout from "../../components/PortalLayout";
 import { requirePortalSession } from "../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
 import { DECISIONS } from "../../lib/underwriting";
-import { feePackage, VALUATION_TYPES } from "../../lib/fees";
+import FeePanel from "../../components/admin/FeePanel";
 
 const STATUSES = ["New", "Contacted", "Terms Sent", "Fees Requested", "Fees Paid", "In Underwriting", "Approved", "Closed", "Declined", "Dead"];
 const OPEN_STATUSES = ["New", "Contacted", "Terms Sent", "Fees Requested", "Fees Paid", "In Underwriting", "Approved"];
@@ -27,66 +27,6 @@ export async function getServerSideProps(context) {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase.from("deal_submissions").select("*").order("created_at", { ascending: false }).limit(200);
   return { props: { user: result.props.user, initial: data || [], loadError: error?.message || "" } };
-}
-
-function FeePanel({ item, onSaved }) {
-  const pkg = feePackage(item.product, item.form_data || {}, item.valuation_type);
-  const [valuation, setValuation] = useState(pkg.valuationType);
-  const [busy, setBusy] = useState("");
-  const [message, setMessage] = useState("");
-  if (!pkg.applicable) return null;
-  const status = item.fee_status || "Not Requested";
-  const requested = status !== "Not Requested";
-  const items = requested && Array.isArray(item.fee_items) && item.fee_items.length ? item.fee_items : feePackage(item.product, item.form_data || {}, valuation).items;
-
-  async function act(body, label) {
-    setBusy(label); setMessage("");
-    try {
-      const response = await fetch("/api/portal/admin/deal-fees", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id, ...body }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Action failed");
-      if (data.submission) onSaved(data.submission);
-      setMessage(data.message || "Done");
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setBusy("");
-    }
-  }
-
-  const tone = status === "Paid" ? "border-[#3f8f5f]/60 bg-[#3f8f5f]/10" : requested ? "border-[#d5ad62]/60 bg-[#d5ad62]/10" : "border-white/10 bg-[#050605]";
-  return (
-    <div className={`mt-6 border p-5 ${tone}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs font-black uppercase tracking-wide text-[#d5ad62]">Underwriting fees · {status}</p>
-        {item.fee_paid_at ? <p className="text-xs text-white/55">All paid {formatDate(item.fee_paid_at)}</p> : item.fee_requested_at ? <p className="text-xs text-white/55">Requested {formatDate(item.fee_requested_at)}</p> : null}
-      </div>
-      {item.product === "dscr" && !requested && (
-        <label className="mt-4 grid max-w-md gap-2 text-xs font-black uppercase tracking-wide text-white/55">Valuation
-          <select value={valuation} onChange={(e) => setValuation(e.target.value)} className="border border-white/15 bg-[#050605] px-3 py-2 text-sm normal-case text-white">{Object.entries(VALUATION_TYPES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
-        </label>
-      )}
-      <ul className="mt-4 grid gap-2">
-        {items.map((fee) => (
-          <li key={fee.key} className="flex flex-wrap items-center justify-between gap-3 border border-white/10 bg-[#050605]/60 px-4 py-3 text-sm">
-            <span><strong>{fee.label}</strong> <span className="text-white/60">· {fee.amount ? `$${fee.amount}` : "billed by provider"} · paid to {fee.payee}</span></span>
-            {requested ? (
-              <label className="flex items-center gap-2 text-xs font-black uppercase text-white/70">
-                <input type="checkbox" checked={Boolean(fee.paid)} disabled={!!busy} onChange={(e) => act({ action: "mark", key: fee.key, paid: e.target.checked }, fee.key)} /> Paid
-              </label>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      {status !== "Paid" && (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button onClick={() => act({ action: "request", valuationType: valuation }, "request")} disabled={!!busy} className="bg-[#d5ad62] px-4 py-3 text-xs font-black uppercase text-[#11100b] disabled:opacity-50">{busy === "request" ? "Sending" : requested ? "Resend Fee Email" : "Send Fee Request"}</button>
-          {!requested && item.screen_decision !== DECISIONS.PASS && <span className="text-xs text-[#f0d99a]">Screen result is {item.screen_decision}. Confirm the deal fits first.</span>}
-        </div>
-      )}
-      {message && <p className="mt-3 text-xs text-white/60">{message}</p>}
-    </div>
-  );
 }
 
 function SubmissionCard({ item, onSaved }) {
@@ -129,6 +69,7 @@ function SubmissionCard({ item, onSaved }) {
             <a href={`mailto:${item.contact_email}`} className="hover:text-[#d5ad62]">{item.contact_email}</a> · <a href={`tel:${item.contact_phone}`} className="hover:text-[#d5ad62]">{item.contact_phone}</a>
             {item.submitter_role ? ` · ${item.submitter_role}` : ""}
             {item.contact_id ? <> · <a href={`/investor-portal/admin-contacts/${item.contact_id}`} className="font-black text-[#d5ad62] hover:underline">Open contact</a></> : null}
+            {" · "}<a href={`/investor-portal/admin-deals/${item.id}`} className="font-black text-[#d5ad62] hover:underline">Open deal file</a>
           </p>
           {location && <p className="mt-1 text-sm text-white/60">{location}</p>}
         </div>

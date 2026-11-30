@@ -1,4 +1,4 @@
-import { createSessionCookies, logPortalEvent } from "../../../lib/portalAuth";
+import { createSessionCookies, homeForRole, logPortalEvent } from "../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../lib/supabaseAdmin";
 
 export default async function handler(req, res) {
@@ -18,7 +18,7 @@ export default async function handler(req, res) {
     .maybeSingle();
 
   if (profileError) return res.status(500).json({ error: profileError.message });
-  if (!profile || profile.deactivated) return res.status(403).json({ error: "Investor portal profile is not active" });
+  if (!profile || profile.deactivated) return res.status(403).json({ error: "Portal profile is not active" });
 
   await logPortalEvent({
     type: "invite_password_set",
@@ -30,5 +30,5 @@ export default async function handler(req, res) {
   });
 
   res.setHeader("Set-Cookie", createSessionCookies({ access_token, refresh_token }));
-  return res.status(200).json({ ok: true, redirect: "/investor/dashboard" });
+  return res.status(200).json({ ok: true, redirect: homeForRole(profile.role) });
 }
