@@ -156,6 +156,7 @@ export default function SubmitDeal() {
                   {p === "dscr" && <Money label="Annual property taxes" {...v("annualTaxes")} />}
                   {p === "dscr" && <Money label="Annual insurance" {...v("annualInsurance")} />}
                   {p === "dscr" && <Money label="Monthly HOA (if any)" {...v("monthlyHoa")} />}
+                  {p === "dscr" && <Select label="12 months of verifiable rental income?" {...v("rentalHistory12")} options={[{ value: "yes", label: "Yes, 12+ months of rent history" }, { value: "no", label: "No / vacant / new rental" }]} />}
                   {p === "transactional" && <Money label="B-to-C end buyer price" {...v("endBuyerPrice")} />}
                   {p === "transactional" && <Select label="End buyer under contract?" {...v("endBuyerUnderContract")} options={yesNo} />}
                   {p === "emd" && <Select label="Property under contract?" {...v("underContract")} options={yesNo} />}

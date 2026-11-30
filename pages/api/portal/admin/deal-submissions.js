@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { screenDeal } from "../../../../lib/underwriting";
 import { logActivity } from "../../../../lib/crm";
 
-const PIPELINE_STATUSES = ["New", "Contacted", "Terms Sent", "In Underwriting", "Approved", "Closed", "Declined", "Dead"];
+const PIPELINE_STATUSES = ["New", "Contacted", "Terms Sent", "Fees Requested", "Fees Paid", "In Underwriting", "Approved", "Closed", "Declined", "Dead"];
 
 export default async function handler(req, res) {
   const admin = await getPortalSession(req, res);

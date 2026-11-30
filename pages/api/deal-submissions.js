@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
+import { dealsInbox, sendEmail, siteOrigin } from "../../lib/email";
 import { contactTypeForDeal, logActivity, upsertContact } from "../../lib/crm";
 import { BUSINESS_PRODUCTS, num, PRODUCTS, screenDeal } from "../../lib/underwriting";
 
@@ -9,7 +10,7 @@ const FIELDS = [
   "contactName", "contactEmail", "contactPhone", "companyName", "submitterRole", "referralSource",
   "product", "transactionType", "propertyAddress", "propertyCity", "propertyState", "propertyZip", "propertyType", "occupancy",
   "purchasePrice", "asIsValue", "rehabBudget", "arv", "loanAmount", "seniorLoanAmount", "seniorLender",
-  "monthlyRent", "annualTaxes", "annualInsurance", "monthlyHoa", "endBuyerPrice", "endBuyerUnderContract",
+  "monthlyRent", "rentalHistory12", "annualTaxes", "annualInsurance", "monthlyHoa", "endBuyerPrice", "endBuyerUnderContract",
   "emdAmount", "underContract", "closingDate", "creditBand", "experienceDeals", "exitStrategy",
   "businessName", "monthsInBusiness", "annualRevenue", "useOfFunds", "notes",
 ];
@@ -28,25 +29,6 @@ function clean(body) {
 
 function validDate(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value || "") ? value : null;
-}
-
-function siteOrigin(req) {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  if (configured) return configured.startsWith("http") ? configured : `https://${configured}`;
-  return `https://${req.headers["x-forwarded-host"] || req.headers.host}`;
-}
-
-async function sendEmail({ to, subject, text, replyTo }) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) throw new Error("RESEND_API_KEY is not set.");
-  const from = process.env.DEAL_FROM_EMAIL || process.env.SCHEDULER_FROM_EMAIL || process.env.EMAIL_FROM || "New Vine Capital <onboarding@resend.dev>";
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [to], subject, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
-  });
-  if (!response.ok) throw new Error(`Resend email failed: ${await response.text()}`);
-  return response.json();
 }
 
 function internalEmailText(lead, screen, id, origin) {
@@ -126,7 +108,7 @@ export default async function handler(req, res) {
   const integrationErrors = [];
   const update = { updated_at: new Date().toISOString() };
   const origin = siteOrigin(req);
-  const notifyTo = process.env.DEAL_NOTIFICATION_EMAIL || "deals@newvinecapital.com";
+  const notifyTo = dealsInbox();
 
   try {
     await sendEmail({
