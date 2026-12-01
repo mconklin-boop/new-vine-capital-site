@@ -16,12 +16,8 @@ export async function getServerSideProps(context) {
   const supabase = getSupabaseAdmin();
   const data = await loadFile(supabase, String(context.params.id));
   if (!data) return { notFound: true };
-  const [settings, companies, { data: partners }] = await Promise.all([
-    loadSettings(supabase),
-    listTitleCompanies(supabase).catch(() => []),
-    supabase.from("lending_partners").select("id, company").eq("active", true).order("company"),
-  ]);
-  return { props: { user: result.props.user, initial: data, companies, partners: partners || [], settings: { cornerstone_phone: settings.cornerstone_phone || "", sender_email: settings.sender_email || "" }, senderSet: Boolean(cornerstoneAddress()) } };
+  const [settings, companies] = await Promise.all([loadSettings(supabase), listTitleCompanies(supabase).catch(() => [])]);
+  return { props: { user: result.props.user, initial: data, companies, settings: { cornerstone_phone: settings.cornerstone_phone || "", sender_email: settings.sender_email || "" }, senderSet: Boolean(cornerstoneAddress()) } };
 }
 
 function Section({ title, right, children }) {
@@ -33,7 +29,7 @@ function Section({ title, right, children }) {
   );
 }
 
-export default function TitleFile({ user, initial, companies, partners, settings, senderSet }) {
+export default function TitleFile({ user, initial, companies, settings, senderSet }) {
   const [data, setData] = useState(initial);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState("");
@@ -194,14 +190,7 @@ export default function TitleFile({ user, initial, companies, partners, settings
           </Section>
 
           <Section title="Lender" right={<button onClick={() => saveFields(["lender_name", "lender_contact", "lender_email", "lender_phone", "lender_loan_number"])} className="text-xs font-black uppercase text-[#d5ad62]">Save</button>}>
-            <label className="mb-3 grid gap-1 text-xs font-black uppercase text-white/50">Choose lender
-              <select value={file.lender_partner_id || (file.lender_name === "New Vine Capital" ? "nvc" : file.lender_name ? "custom" : "none")} onChange={async (e) => { if (e.target.value === "custom") return; const r = await action({ action: "set-lender", partnerId: e.target.value }, "lender"); if (r?.file) setForm((f) => ({ ...f, ...r.file })); }} className={inputClass}>
-                <option value="none">None / cash</option>
-                <option value="nvc">New Vine Capital</option>
-                {partners.map((p) => <option key={p.id} value={p.id}>{p.company}</option>)}
-                <option value="custom">Other (type below)</option>
-              </select>
-            </label>
+            {file.deal_id && <p className="mb-3 text-xs text-white/50">Set on the <Link href={`/investor-portal/admin-deals/${file.deal_id}`} className="text-[#d5ad62] underline">NVC deal</Link> under Lending partners. Edit here only for corrections.</p>}
             <div className="grid gap-3">{F("lender_name", "Company")}{F("lender_contact", "Contact")}{F("lender_email", "Email")}{F("lender_phone", "Phone")}{F("lender_loan_number", "Loan #")}</div>
           </Section>
         </div>

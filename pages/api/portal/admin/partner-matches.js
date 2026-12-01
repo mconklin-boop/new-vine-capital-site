@@ -1,7 +1,7 @@
 import { getPortalSession, logPortalEvent } from "../../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { siteOrigin } from "../../../../lib/email";
-import { MATCH_STATUSES, matchPartner, sendFullPackage, sendSummaryToPartner } from "../../../../lib/lendingPartners";
+import { MATCH_STATUSES, assignDealLender, matchPartner, sendFullPackage, sendSummaryToPartner } from "../../../../lib/lendingPartners";
 
 async function loadForDeal(supabase, dealId) {
   const [{ data: deal }, { data: partners }, { data: matches }] = await Promise.all([
@@ -27,14 +27,19 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     const result = await loadForDeal(supabase, String(req.query.dealId || ""));
     if (!result) return res.status(404).json({ error: "Deal not found." });
-    return res.status(200).json({ rows: result.rows, consent: result.consent });
+    return res.status(200).json({ rows: result.rows, consent: result.consent, assigned: result.deal.assigned_partner_id || (result.deal.funding_source === "NVC" ? "nvc" : "") });
   }
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   const { action, dealId, partnerId, matchId, status } = req.body || {};
   try {
     let message = "";
-    if (action === "send") {
+    if (action === "assign") {
+      const { data: deal } = await supabase.from("deal_submissions").select("*").eq("id", dealId).single();
+      if (!deal) return res.status(404).json({ error: "Deal not found." });
+      const { message: note } = await assignDealLender(supabase, deal, req.body.choice || "", { origin: siteOrigin(req), by: admin.email });
+      message = note;
+    } else if (action === "send") {
       const [{ data: deal }, { data: partner }] = await Promise.all([
         supabase.from("deal_submissions").select("*").eq("id", dealId).single(),
         supabase.from("lending_partners").select("*").eq("id", partnerId).single(),
@@ -53,7 +58,7 @@ export default async function handler(req, res) {
 
     await logPortalEvent({ type: `admin_partner_${action}`, userId: admin.id, email: admin.email, resourceType: "deal_submission", resourceId: dealId || matchId });
     const result = await loadForDeal(supabase, dealId);
-    return res.status(200).json({ message, rows: result?.rows || [], consent: result?.consent });
+    return res.status(200).json({ message, rows: result?.rows || [], consent: result?.consent, assigned: result?.deal?.assigned_partner_id || (result?.deal?.funding_source === "NVC" ? "nvc" : "") });
   } catch (error) {
     return res.status(400).json({ error: error.message });
   }

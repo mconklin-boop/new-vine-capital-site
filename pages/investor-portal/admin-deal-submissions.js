@@ -4,6 +4,7 @@ import { requirePortalSession } from "../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
 import { DECISIONS } from "../../lib/underwriting";
 import FeePanel from "../../components/admin/FeePanel";
+import AssignLender from "../../components/admin/AssignLender";
 
 const STATUSES = ["New", "Contacted", "Terms Sent", "Fees Requested", "Fees Paid", "In Underwriting", "Approved", "Closed", "Declined", "Dead"];
 const OPEN_STATUSES = ["New", "Contacted", "Terms Sent", "Fees Requested", "Fees Paid", "In Underwriting", "Approved"];
@@ -101,6 +102,7 @@ function SubmissionCard({ item, onSaved }) {
         </div>
       </div>
 
+      <div className="mt-6 max-w-md"><AssignLender dealId={item.id} compact /></div>
       <FeePanel item={item} onSaved={onSaved} />
 
       <div className="mt-6 grid gap-4 border-t border-white/10 pt-5 md:grid-cols-[220px_1fr_auto] md:items-end">

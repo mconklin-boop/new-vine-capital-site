@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AssignLender from "./AssignLender";
 
 const tone = { Sent: "text-white/70", Interested: "text-[#9be3b4]", Passed: "text-white/40", "Package Sent": "text-[#f0d99a]", Funded: "text-[#9be3b4]", "Email Failed": "text-[#ffb6a9]" };
 
@@ -28,11 +29,12 @@ export default function PartnerPanel({ dealId }) {
   }
 
   if (rows === null) return <p className="text-sm text-white/50">Loading partners...</p>;
-  if (!rows.length) return <p className="text-sm text-white/50">No active lending partners. Add them under Lending Partners.</p>;
+  if (!rows.length) return <div className="grid gap-3"><AssignLender dealId={dealId} /><p className="text-sm text-white/50">No active lending partners yet. Add them under Lending Partners.</p></div>;
   const visible = showAll ? rows : rows.filter((r) => r.record || r.match);
 
   return (
     <div className="grid gap-3">
+      <AssignLender dealId={dealId} onChange={() => fetch(`/api/portal/admin/partner-matches?dealId=${dealId}`).then((r) => r.json()).then((d) => d.rows && setRows(d.rows))} />
       {!consent && <p className="text-xs text-[#f0d99a]">Borrower did not check the partner-sharing consent box. Summaries are fine; get consent before sending the full file.</p>}
       {visible.map(({ partner, match, reasons, record }) => (
         <div key={partner.id} className="flex flex-wrap items-center justify-between gap-3 border border-white/10 p-3 text-sm">
