@@ -92,6 +92,12 @@ export default function TitleFile({ user, initial, companies, settings, senderSe
     if (r?.url) window.open(r.url, "_blank", "noopener");
   }
   const [note, setNote] = useState("");
+  const [wireCode, setWireCode] = useState(null);
+  async function sendWireLink(p) {
+    if (!window.confirm(`Email ${p.name} a secure wire-instructions link? You will get a code to read to them by phone.`)) return;
+    const r = await action({ action: "wire-link", partyId: p.id }, `wire${p.id}`);
+    if (r?.wireCode) setWireCode(r.wireCode);
+  }
   const [emd, setEmd] = useState({ amount: file.emd_amount || "", date: "" });
 
   return (
@@ -165,7 +171,15 @@ export default function TitleFile({ user, initial, companies, settings, senderSe
           </Section>
 
           <Section title="Parties">
-            <ul className="grid gap-2 text-sm">{parties.map((p) => <li key={p.id} className="flex justify-between gap-2"><span><span className="text-white/50">{p.role}:</span> {p.name}{p.company && !p.name.includes(p.company) ? `, ${p.company}` : ""}<br /><span className="text-xs text-white/50">{[p.email, p.phone].filter(Boolean).join(" · ")}</span></span><button onClick={() => action({ action: "remove-party", partyId: p.id }, `rm${p.id}`)} className="text-xs text-[#ffb6a9]">remove</button></li>)}</ul>
+            <ul className="grid gap-2 text-sm">{parties.map((p) => <li key={p.id} className="flex justify-between gap-2"><span><span className="text-white/50">{p.role}:</span> {p.name}{p.company && !p.name.includes(p.company) ? `, ${p.company}` : ""}<br /><span className="text-xs text-white/50">{[p.email, p.phone].filter(Boolean).join(" · ")}</span></span><span className="flex shrink-0 flex-col items-end gap-1">{p.email && ["Buyer / Borrower", "Seller", "Wholesaler", "Other"].includes(p.role) && <button onClick={() => sendWireLink(p)} disabled={!!busy} className="text-xs font-black uppercase text-[#d5ad62]">{busy === `wire${p.id}` ? "Sending..." : "Send wire link"}</button>}<button onClick={() => action({ action: "remove-party", partyId: p.id }, `rm${p.id}`)} className="text-xs text-[#ffb6a9]">remove</button></span></li>)}</ul>
+            {wireCode && (
+              <div className="mt-3 border border-[#d5ad62] bg-[#d5ad62]/15 p-4">
+                <p className="text-xs font-black uppercase text-[#d5ad62]">Read this code to {wireCode.name} by phone</p>
+                <p className="mt-1 font-mono text-3xl tracking-[0.3em]">{wireCode.code}</p>
+                <p className="mt-1 text-xs text-white/60">{wireCode.phone ? `Call ${wireCode.phone}. ` : ""}Call a number you already have for them, not one from an email. Shown only once; expires {stamp(wireCode.expiresAt)}.</p>
+                <button onClick={() => setWireCode(null)} className="mt-2 text-xs font-black uppercase text-white/60">I've given the code</button>
+              </div>
+            )}
             <div className="mt-3 grid gap-2">
               <select value={party.role} onChange={(e) => setParty({ ...party, role: e.target.value })} className={inputClass}>{PARTY_ROLES.map((r) => <option key={r}>{r}</option>)}</select>
               {["name", "company", "email", "phone"].map((k) => <input key={k} placeholder={k[0].toUpperCase() + k.slice(1)} value={party[k]} onChange={(e) => setParty({ ...party, [k]: e.target.value })} className={inputClass} />)}

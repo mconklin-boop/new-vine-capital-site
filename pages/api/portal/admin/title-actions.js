@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { safeFileName } from "../../../../lib/borrowerPortal";
 import { listTitleCompanies, loadFile, loadSettings, logTitle, openTitleForDeal, orderTitle, sendCornerstoneEmail, TITLE_BUCKET } from "../../../../lib/titleFiles";
 import { PARTY_ROLES, TITLE_DOC_LABELS } from "../../../../lib/titleShared";
+import { createWireLink } from "../../../../lib/titleWire";
 
 const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
 
@@ -87,6 +88,12 @@ export default async function handler(req, res) {
       if (b.template === "emd" && !file.emd_requested_at) await supabase.from("title_files").update({ emd_requested_at: now }).eq("id", file.id);
       if (b.template === "lender_update" && file.checklist?.commitment && !file.checklist?.commitment_sent && b.markCommitmentSent) await supabase.from("title_files").update({ checklist: { ...file.checklist, commitment_sent: now } }).eq("id", file.id);
       message = `Email sent to ${to.join(", ")}.`;
+    } else if (b.action === "wire-link") {
+      const party = current.parties.find((p) => p.id === b.partyId);
+      if (!party) return res.status(404).json({ error: "Party not found." });
+      const { code, expiresAt } = await createWireLink(supabase, file, party, { by });
+      message = `Secure link emailed to ${party.email}.`;
+      extra = { wireCode: { code, name: party.name, phone: party.phone, expiresAt } };
     } else if (b.action === "add-party") {
       if (!b.name || !PARTY_ROLES.includes(b.role)) return res.status(400).json({ error: "Name and role are required." });
       if (b.email && !isEmail(b.email)) return res.status(400).json({ error: "That email does not look right." });
