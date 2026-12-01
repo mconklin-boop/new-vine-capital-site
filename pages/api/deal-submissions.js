@@ -3,6 +3,7 @@ import { dealsInbox, escapeHtml, sendEmail, siteOrigin } from "../../lib/email";
 import { ensureBorrowerAccount } from "../../lib/borrowerPortal";
 import { getPortalSession } from "../../lib/portalAuth";
 import { requestFees } from "../../lib/feeRequests";
+import { brokerNewDeal } from "../../lib/lendingPartners";
 import { feePackage } from "../../lib/fees";
 import { contactTypeForDeal, logActivity, upsertContact } from "../../lib/crm";
 import { ACTIVE_PRODUCTS, BUSINESS_PRODUCTS, DECISIONS, num, screenDeal } from "../../lib/underwriting";
@@ -16,7 +17,7 @@ const FIELDS = [
   "purchasePrice", "asIsValue", "rehabBudget", "arv", "loanAmount", "seniorLoanAmount", "seniorLender",
   "monthlyRent", "rentalHistory12", "annualTaxes", "annualInsurance", "monthlyHoa", "endBuyerPrice", "endBuyerUnderContract",
   "emdAmount", "underContract", "closingDate", "creditBand", "experienceDeals", "exitStrategy",
-  "businessName", "monthsInBusiness", "annualRevenue", "useOfFunds", "notes",
+  "businessName", "monthsInBusiness", "annualRevenue", "useOfFunds", "notes", "partnerConsent",
 ];
 
 function clean(body) {
@@ -221,6 +222,21 @@ export default async function handler(req, res) {
       console.error("Automatic fee request failed", error);
       await supabase.from("deal_submissions").update({ integration_errors: [...integrationErrors, { key: "autoFeeRequest", message: error.message }] }).eq("id", id);
     }
+  }
+
+  // Lending partners: matching partners on auto-send get an anonymized summary now.
+  try {
+    const { data: saved } = await supabase.from("deal_submissions").select("*").eq("id", id).single();
+    const { sent, failed } = await brokerNewDeal(supabase, saved, origin);
+    if (sent.length || failed.length) {
+      await sendEmail({
+        to: notifyTo,
+        subject: `[Partners] ${lead.contactName}'s ${screen.productLabel} deal sent to ${sent.length} partner${sent.length === 1 ? "" : "s"}`,
+        text: [sent.length ? `Summary sent to: ${sent.join(", ")}` : null, failed.length ? `Failed to send to: ${failed.join(", ")} (resend from the deal file)` : null, "", `Deal: ${origin}/investor-portal/admin-deals/${id}`].filter((l) => l !== null).join("\n"),
+      }).catch((e) => console.error("Partner summary notice failed", e));
+    }
+  } catch (error) {
+    console.error("Partner brokering failed", error);
   }
 
   return res.status(200).json({ ok: true, id });

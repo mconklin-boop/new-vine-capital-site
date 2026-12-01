@@ -162,7 +162,14 @@ export default function DealForm({ initial = {}, lockedEmail = null, onSubmitted
         </Group>
       )}
 
-      {state.error && <p className="border border-[#8a2516]/60 bg-[#8a2516]/15 p-4 text-sm font-bold text-[#ffb6a9]">{state.error}</p>}
+      {p && (
+        <label className="flex items-start gap-3 text-sm text-white/70">
+          <input type="checkbox" className="mt-1" checked={form.partnerConsent === "yes"} onChange={(e) => setForm({ ...form, partnerConsent: e.target.checked ? "yes" : "" })} />
+          <span>I authorize New Vine Capital to share my deal information and documents with its lending partners to find financing for this request.</span>
+        </label>
+      )}
+
+            {state.error && <p className="border border-[#8a2516]/60 bg-[#8a2516]/15 p-4 text-sm font-bold text-[#ffb6a9]">{state.error}</p>}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <button type="submit" disabled={state.status !== "idle"} className="bg-[#d5ad62] px-8 py-4 text-sm font-black uppercase text-[#11100b] transition hover:bg-[#f0d99a] disabled:opacity-60">

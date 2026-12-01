@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useState } from "react";
 import PortalLayout from "../../../components/PortalLayout";
 import FeePanel from "../../../components/admin/FeePanel";
+import PartnerPanel from "../../../components/admin/PartnerPanel";
 import { requirePortalSession } from "../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../lib/supabaseAdmin";
 import { borrowerStage, checklistFor, OTHER_DOC } from "../../../lib/borrowerDocs";
@@ -121,6 +122,8 @@ export default function AdminDealFile({ user, initialDeal, initialDocs, initialM
           </Section>
 
           <FeePanel item={deal} onSaved={setDeal} />
+
+          <Section title="Lending partners"><PartnerPanel dealId={deal.id} /></Section>
 
           <Section title="Documents" right={<span className="text-xs font-black uppercase text-white/50">{checklist.filter((r) => r.key !== "other" && docs.some((d) => d.requirement_key === r.key && d.status !== "Needs Revision")).length} of {checklist.length - 1} provided</span>}>
             <ul className="grid gap-4">
