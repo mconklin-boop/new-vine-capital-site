@@ -34,7 +34,19 @@ export async function getServerSideProps(context) {
     fee_items: (deal.fee_items || []).map(({ invoiceId, ...rest }) => rest),
     checklist: checklistFor(deal.product, deal.form_data || {}),
   };
-  return { props: { user, deal: view, docs: docs || [], messages: messages || [], payLinks: feePaymentLinks(), bucket: BORROWER_BUCKET } };
+  // Closing with Cornerstone: status, signing and EMD. Escrow instructions only while EMD is due.
+  let closing = null;
+  if (deal.title_file_id) {
+    const [{ data: tf }, { data: ts }] = await Promise.all([
+      supabase.from("title_files").select("file_number, status, closing_date, signing_at, signing_location, emd_amount, emd_due_date, emd_received_at, emd_received_amount").eq("id", deal.title_file_id).maybeSingle(),
+      supabase.from("title_settings").select("cornerstone_phone, escrow_instructions").eq("id", 1).maybeSingle(),
+    ]);
+    if (tf) {
+      const emdDue = Boolean(tf.emd_amount && !tf.emd_received_at);
+      closing = { ...tf, phone: ts?.cornerstone_phone || null, escrow: emdDue ? ts?.escrow_instructions || null : null };
+    }
+  }
+  return { props: { user, deal: view, docs: docs || [], messages: messages || [], payLinks: feePaymentLinks(), bucket: BORROWER_BUCKET, closing } };
 }
 
 const stamp = (v) => new Date(v).toLocaleString("en-US", { timeZone: "America/Denver", dateStyle: "medium", timeStyle: "short" });
@@ -210,7 +222,29 @@ function Messages({ dealId, initial }) {
   );
 }
 
-export default function BorrowerDeal({ user, deal, docs, messages, payLinks, bucket }) {
+function Closing({ c }) {
+  const day = (v) => (v ? new Date(`${String(v).slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }) : "To be scheduled");
+  return (
+    <Card title="Closing: Cornerstone Settlement Group">
+      <div className="grid gap-2 text-sm">
+        <p>File <strong>{c.file_number}</strong> · {c.status}</p>
+        <p>Target closing: <strong>{day(c.closing_date)}</strong></p>
+        {c.signing_at && <p>Signing: <strong>{stamp(c.signing_at)}</strong>{c.signing_location ? ` at ${c.signing_location}` : ""}</p>}
+        {c.emd_amount ? <p>Earnest money: <strong>${Number(c.emd_amount).toLocaleString("en-US")}</strong> {c.emd_received_at ? <span className="text-[#9be3b4]">received</span> : <span className="text-[#f0d99a]">due{c.emd_due_date ? ` by ${day(c.emd_due_date)}` : ""}</span>}</p> : null}
+        {c.escrow && (
+          <div className="mt-2 border border-[#d5ad62]/50 bg-[#d5ad62]/10 p-4">
+            <p className="text-xs font-black uppercase text-[#d5ad62]">Earnest money wire / ACH instructions</p>
+            <p className="mt-2 whitespace-pre-wrap font-mono text-xs text-white/85">{c.escrow}</p>
+            <p className="mt-3 text-xs font-bold text-[#ffb6a9]">Before sending money, call Cornerstone{c.phone ? ` at ${c.phone}` : ""} to verify these instructions. Cornerstone never sends or changes wire instructions by email.</p>
+          </div>
+        )}
+        <p className="mt-2 text-xs text-white/50">Cornerstone Settlement Group coordinates your title, earnest money, signing and closing{c.phone ? `. Questions: ${c.phone}` : ""}.</p>
+      </div>
+    </Card>
+  );
+}
+
+export default function BorrowerDeal({ user, deal, docs, messages, payLinks, bucket, closing }) {
   return (
     <BorrowerLayout user={user}>
       <Link href="/borrower" className="text-xs font-black uppercase tracking-wide text-[#d5ad62] hover:underline">← My deals</Link>
@@ -219,6 +253,7 @@ export default function BorrowerDeal({ user, deal, docs, messages, payLinks, buc
       <Stages stage={deal.stage} />
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <div className="grid content-start gap-6">
+          {closing && <Closing c={closing} />}
           <Card title="Fees"><Fees deal={deal} payLinks={payLinks} /></Card>
           <Documents deal={deal} initialDocs={docs} bucket={bucket} />
         </div>

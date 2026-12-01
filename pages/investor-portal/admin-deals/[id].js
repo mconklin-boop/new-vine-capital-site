@@ -4,6 +4,7 @@ import PortalLayout from "../../../components/PortalLayout";
 import FeePanel from "../../../components/admin/FeePanel";
 import PartnerPanel from "../../../components/admin/PartnerPanel";
 import InvestorRoomPanel from "../../../components/admin/InvestorRoomPanel";
+import TitleLinkPanel from "../../../components/admin/TitleLinkPanel";
 import { requirePortalSession } from "../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../lib/supabaseAdmin";
 import { borrowerStage, checklistFor, OTHER_DOC } from "../../../lib/borrowerDocs";
@@ -123,6 +124,8 @@ export default function AdminDealFile({ user, initialDeal, initialDocs, initialM
           </Section>
 
           <FeePanel item={deal} onSaved={setDeal} />
+
+          <Section title="Title (Cornerstone Settlement Group)"><TitleLinkPanel deal={deal} /></Section>
 
           <Section title="Lending partners"><PartnerPanel dealId={deal.id} /></Section>
 

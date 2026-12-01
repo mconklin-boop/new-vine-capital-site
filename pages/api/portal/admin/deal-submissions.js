@@ -2,6 +2,7 @@ import { getPortalSession, logPortalEvent } from "../../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { screenDeal } from "../../../../lib/underwriting";
 import { logActivity } from "../../../../lib/crm";
+import { onDealApproved } from "../../../../lib/titleFiles";
 import { emailTeam, emailBorrowerStageChange } from "../../../../lib/borrowerPortal";
 import { siteOrigin } from "../../../../lib/email";
 
@@ -55,6 +56,18 @@ export default async function handler(req, res) {
     }
   }
 
+  // Cornerstone: approval opens the title file and emails Stewart the title order.
+  let titleMessage = null;
+  if (update.status === "Approved" && before?.status !== "Approved") {
+    try {
+      const { file, stewart } = await onDealApproved(supabase, data, { by: admin.email || "admin" });
+      titleMessage = `Title file ${file.file_number} ${stewart.sent ? "opened and ordered from Stewart." : `opened; Stewart order not sent (${stewart.reason})`}`;
+    } catch (titleError) {
+      console.error("Title open failed", titleError);
+      titleMessage = `Title file not opened: ${titleError.message}`;
+    }
+  }
+
   // Guard: fees due before closing must be marked paid first.
   let closingWarning = null;
   if (update.status === "Closed" && unpaidBeforeClosing.length) closingWarning = `Warning: ${unpaidBeforeClosing.map((i) => i.label).join(", ")} is not marked paid.`;
@@ -82,5 +95,5 @@ export default async function handler(req, res) {
   }
 
   await logPortalEvent({ type: "admin_deal_submission_update", userId: admin.id, email: admin.email, resourceType: "deal_submission", resourceId: id, metadata: { status, rescreen: Boolean(rescreen) } });
-  return res.status(200).json({ ok: true, submission: data, borrowerEmail, closingWarning });
+  return res.status(200).json({ ok: true, submission: data, borrowerEmail, closingWarning, titleMessage });
 }
