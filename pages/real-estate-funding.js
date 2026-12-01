@@ -16,7 +16,7 @@ export default function RealEstateFunding() {
     <div className="min-h-screen bg-[#050605] text-white">
       <Head>
         <title>Real Estate Loan Programs | New Vine Capital</title>
-        <meta name="description" content="DSCR rental loans, fix and flip, bridge, gap and second-position, transactional funding, EMD financing and select first-position loans for real estate investors." />
+        <meta name="description" content="DSCR rental loans, fix and flip, bridge, gap and second-position, transactional funding, and EMD financing for real estate investors." />
       </Head>
       <SiteHeader />
       <main>
