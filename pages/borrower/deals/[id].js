@@ -76,7 +76,7 @@ function Fees({ deal, payLinks }) {
           <li key={fee.key} className="flex flex-wrap items-center justify-between gap-3 border border-white/10 p-4">
             <div>
               <p className="font-black">{fee.label} <span className="text-white/60">{fee.amount ? `$${fee.amount}` : ""}</span></p>
-              <p className="text-xs text-white/50">{fee.atClosing ? "Collected at closing on your settlement statement" : `Paid to ${fee.payee}${fee.key === "appraisal" ? " (they will send you a payment request directly)" : ""}`}</p>
+              <p className="text-xs text-white/50">{fee.atClosing ? "Collected at closing on your settlement statement" : `Paid to ${fee.payee}${fee.key === "appraisal" ? " (they will send you a payment request directly)" : ""}${fee.dueBeforeClosing ? " · due before closing" : ""}`}</p>
             </div>
             {fee.atClosing ? (
               <span className="text-xs font-black uppercase text-white/50">Due at closing</span>
@@ -87,7 +87,7 @@ function Fees({ deal, payLinks }) {
             ) : link ? (
               <a href={link} target="_blank" rel="noopener noreferrer" className="bg-[#d5ad62] px-4 py-3 text-xs font-black uppercase text-[#11100b]">Pay {fee.label}</a>
             ) : (
-              <span className="text-xs font-black uppercase text-[#f0d99a]">{fee.key === "appraisal" ? "Billed by Appraisal Links" : "Payment link coming by email"}</span>
+              <span className="text-xs font-black uppercase text-[#f0d99a]">{fee.key === "appraisal" ? "Billed by Appraisal Links" : fee.key === "processingFee" ? "Invoice coming from New Vine Capital" : "Payment link coming by email"}</span>
             )}
           </li>
         );

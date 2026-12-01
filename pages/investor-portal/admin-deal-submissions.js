@@ -45,7 +45,7 @@ function SubmissionCard({ item, onSaved }) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Save failed");
       onSaved(data.submission);
-      setMessage(data.borrowerEmail === "failed" ? "Saved, but the borrower email failed" : data.borrowerEmail ? `Saved. Borrower emailed: ${data.borrowerEmail}` : "Saved");
+      setMessage([data.borrowerEmail === "failed" ? "Saved, but the borrower email failed" : data.borrowerEmail ? `Saved. Borrower emailed: ${data.borrowerEmail}` : "Saved", data.closingWarning].filter(Boolean).join(" "));
     } catch (error) {
       setMessage(error.message);
     } finally {

@@ -38,20 +38,26 @@ export default async function handler(req, res) {
 
   // Closing reminder: fees collected at closing go on the settlement statement.
   const closingFees = (data.fee_items || []).filter((i) => i.atClosing);
-  if (update.status === "Approved" && before?.status !== "Approved" && closingFees.length) {
+  const unpaidBeforeClosing = (data.fee_items || []).filter((i) => i.dueBeforeClosing && !i.paid);
+  if (update.status === "Approved" && before?.status !== "Approved" && (closingFees.length || unpaidBeforeClosing.length)) {
     const list = closingFees.map((i) => `${i.label} $${i.amount}`).join(", ");
     try {
-      await emailTeam(`[Closing] Add to settlement statement: ${data.contact_name}`, [
+      await emailTeam(`[Closing] ${unpaidBeforeClosing.length ? "UNPAID fee + " : ""}settlement items: ${data.contact_name}`, [
         `${data.contact_name}'s ${data.screen_result?.productLabel || data.product} deal is approved.`,
         data.property_address ? `Property: ${[data.property_address, data.property_city, data.property_state].filter(Boolean).join(", ")}` : null,
         "",
-        `Add to the Cornerstone settlement statement: ${list}.`,
+        unpaidBeforeClosing.length ? `NOT PAID YET (must be paid before closing): ${unpaidBeforeClosing.map((i) => `${i.label} $${i.amount}`).join(", ")}. Do not close until it is collected and marked paid.` : null,
+        list ? `Add to the Cornerstone settlement statement: ${list}.` : null,
       ]);
       if (data.contact_id) await logActivity(supabase, { contactId: data.contact_id, type: "note", summary: `Closing reminder: add ${list} to settlement statement`, metadata: { dealSubmissionId: id }, createdBy: "system" });
     } catch (reminderError) {
       console.error("Closing reminder failed", reminderError);
     }
   }
+
+  // Guard: fees due before closing must be marked paid first.
+  let closingWarning = null;
+  if (update.status === "Closed" && unpaidBeforeClosing.length) closingWarning = `Warning: ${unpaidBeforeClosing.map((i) => i.label).join(", ")} is not marked paid.`;
 
   if (data.contact_id && update.status && before?.status !== update.status) {
     try {
@@ -76,5 +82,5 @@ export default async function handler(req, res) {
   }
 
   await logPortalEvent({ type: "admin_deal_submission_update", userId: admin.id, email: admin.email, resourceType: "deal_submission", resourceId: id, metadata: { status, rescreen: Boolean(rescreen) } });
-  return res.status(200).json({ ok: true, submission: data, borrowerEmail });
+  return res.status(200).json({ ok: true, submission: data, borrowerEmail, closingWarning });
 }
