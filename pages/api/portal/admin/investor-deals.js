@@ -1,6 +1,7 @@
 import { getPortalSession, logPortalEvent } from "../../../../lib/portalAuth";
 import { parseList, parsePairs } from "../../../../lib/investorPortalDb";
 import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
+import { alertNewOpportunity } from "../../../../lib/investorAlerts";
 
 function slugify(value) {
   return String(value || "deal").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 80);
@@ -75,13 +76,16 @@ export default async function handler(req, res) {
   if (req.method === "POST") {
     const payload = dealPayload(req.body || {});
     if (!payload.name || !payload.location || !payload.investment_type || !payload.target_return) return res.status(400).json({ error: "Missing required deal fields" });
+    const { data: existing } = await supabase.from("investor_deals").select("id").eq("id", payload.id).maybeSingle();
     const { data, error } = await supabase.from("investor_deals").upsert(payload).select("*").single();
     if (error) return res.status(500).json({ error: error.message });
 
     try {
       const assignment = await replaceDealAssignments(supabase, data.id, req.body || {});
       await logPortalEvent({ type: "admin_investor_deal_upsert", userId: admin.id, email: admin.email, resourceType: "investor_deal", metadata: { id: data.id, name: data.name, assignment } });
-      return res.status(201).json({ deal: data, assignment });
+      let alerts = null;
+      if (!existing && req.body?.notify_investors !== false) alerts = await alertNewOpportunity(supabase, data).catch((e) => ({ error: e.message }));
+      return res.status(201).json({ deal: data, assignment, alerts });
     } catch (assignmentError) {
       return res.status(500).json({ error: assignmentError.message });
     }

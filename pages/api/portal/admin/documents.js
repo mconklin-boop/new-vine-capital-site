@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { getPortalSession, logPortalEvent } from "../../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
+import { alertDocument } from "../../../../lib/investorAlerts";
 
 export const config = {
   api: {
@@ -76,8 +77,9 @@ export default async function handler(req, res) {
       if (assignmentError) return res.status(500).json({ error: assignmentError.message });
     }
 
+    const alerts = (profile_id || role) && req.body?.notify_investors !== false ? await alertDocument(supabase, { name, profileId: profile_id, role }).catch((e) => ({ error: e.message })) : null;
     await logPortalEvent({ type: "admin_document_create", userId: admin.id, email: admin.email, resourceType: "portal_document", resourceId: document.id, metadata: { name, category, assignedTo: profile_id || role || "unassigned" } });
-    return res.status(201).json({ document });
+    return res.status(201).json({ document, alerts });
   }
 
   return res.status(405).json({ error: "Method not allowed" });

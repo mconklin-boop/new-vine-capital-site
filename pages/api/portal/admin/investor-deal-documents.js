@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { getPortalSession, logPortalEvent } from "../../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
+import { alertDocument } from "../../../../lib/investorAlerts";
 
 export const config = { api: { bodyParser: { sizeLimit: "25mb" } } };
 
@@ -40,8 +41,10 @@ export default async function handler(req, res) {
     }
     const { data, error } = await supabase.from("investor_deal_documents").insert({ deal_id, name, type, display_date: display_date || new Date().toISOString().slice(0, 10), storage_path: finalPath }).select("*").single();
     if (error) return res.status(500).json({ error: error.message });
+    const { data: deal } = await supabase.from("investor_deals").select("name").eq("id", deal_id).maybeSingle();
+    const alerts = req.body?.notify_investors === false ? null : await alertDocument(supabase, { name, dealId: deal_id, dealName: deal?.name }).catch((e) => ({ error: e.message }));
     await logPortalEvent({ type: "admin_investor_deal_document_create", userId: admin.id, email: admin.email, resourceType: "investor_deal_document", metadata: { deal_id, name, type } });
-    return res.status(201).json({ document: data });
+    return res.status(201).json({ document: data, alerts });
   }
 
   return res.status(405).json({ error: "Method not allowed" });
