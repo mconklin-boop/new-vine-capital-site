@@ -34,6 +34,7 @@ function SubmissionCard({ item, onSaved }) {
   const [notes, setNotes] = useState(item.admin_notes || "");
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
+  const [notify, setNotify] = useState(true);
   const screen = item.screen_result || {};
   const form = item.form_data || {};
 
@@ -44,7 +45,7 @@ function SubmissionCard({ item, onSaved }) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Save failed");
       onSaved(data.submission);
-      setMessage("Saved");
+      setMessage(data.borrowerEmail === "failed" ? "Saved, but the borrower email failed" : data.borrowerEmail ? `Saved. Borrower emailed: ${data.borrowerEmail}` : "Saved");
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -104,7 +105,8 @@ function SubmissionCard({ item, onSaved }) {
 
       <div className="mt-6 grid gap-4 border-t border-white/10 pt-5 md:grid-cols-[220px_1fr_auto] md:items-end">
         <label className="grid gap-2 text-xs font-black uppercase tracking-wide text-white/55">Status
-          <select value={status} onChange={(e) => { setStatus(e.target.value); save({ status: e.target.value }, "status"); }} className="border border-white/15 bg-[#050605] px-3 py-3 text-sm normal-case text-white">{STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+          <select value={status} onChange={(e) => { setStatus(e.target.value); save({ status: e.target.value, notifyBorrower: notify }, "status"); }} className="border border-white/15 bg-[#050605] px-3 py-3 text-sm normal-case text-white">{STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+          <span className="flex items-center gap-2 normal-case font-normal text-white/60"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Email borrower on status change</span>
         </label>
         <label className="grid gap-2 text-xs font-black uppercase tracking-wide text-white/55">Notes
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="border border-white/15 bg-[#050605] px-3 py-2 text-sm normal-case text-white" />

@@ -2,7 +2,8 @@ import { getPortalSession, logPortalEvent } from "../../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { screenDeal } from "../../../../lib/underwriting";
 import { logActivity } from "../../../../lib/crm";
-import { emailTeam } from "../../../../lib/borrowerPortal";
+import { emailTeam, emailBorrowerStageChange } from "../../../../lib/borrowerPortal";
+import { siteOrigin } from "../../../../lib/email";
 
 const PIPELINE_STATUSES = ["New", "Contacted", "Terms Sent", "Fees Requested", "Fees Paid", "In Underwriting", "Approved", "Closed", "Declined", "Dead"];
 
@@ -11,7 +12,7 @@ export default async function handler(req, res) {
   if (!admin || admin.role !== "Admin") return res.status(403).json({ error: "Admin access required" });
   if (req.method !== "PATCH") return res.status(405).json({ error: "Method not allowed" });
 
-  const { id, status, adminNotes, rescreen } = req.body || {};
+  const { id, status, adminNotes, rescreen, notifyBorrower = true } = req.body || {};
   if (!id) return res.status(400).json({ error: "Submission id is required." });
 
   const supabase = getSupabaseAdmin();
@@ -60,6 +61,20 @@ export default async function handler(req, res) {
     }
   }
 
+  let borrowerEmail = null;
+  if (update.status && before?.status !== update.status && notifyBorrower) {
+    try {
+      const result = await emailBorrowerStageChange(data, update.status, siteOrigin(req));
+      if (result.sent) {
+        borrowerEmail = result.subject;
+        if (data.contact_id) await logActivity(supabase, { contactId: data.contact_id, type: "email", summary: `Borrower emailed: ${result.subject}`, metadata: { dealSubmissionId: id }, createdBy: "system" });
+      }
+    } catch (emailError) {
+      console.error("Borrower stage email failed", emailError);
+      borrowerEmail = "failed";
+    }
+  }
+
   await logPortalEvent({ type: "admin_deal_submission_update", userId: admin.id, email: admin.email, resourceType: "deal_submission", resourceId: id, metadata: { status, rescreen: Boolean(rescreen) } });
-  return res.status(200).json({ ok: true, submission: data });
+  return res.status(200).json({ ok: true, submission: data, borrowerEmail });
 }
