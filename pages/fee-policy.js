@@ -12,12 +12,12 @@ const table = (rows) => (
 
 const sections = [
   ["Our approach", [
-    "We charge fees only for work actually performed or for loans that actually fund. No fee buys an approval, a guaranteed rate or a promise of funding. Every fee is disclosed in your preliminary terms or fee request before you pay it.",
+    "No fee buys an approval, a guaranteed rate or a promise of funding. Every fee is disclosed in your preliminary terms or fee request before you pay it, and loan fees are charged only when a loan closes.",
   ]],
   ["Report and processing fees", [
     table([
-      ["Valuation Report", "$250", "True Point Valuations (affiliated)", "After your deal passes preliminary review, before underwriting. Invoiced by True Point."],
-      ["Full Appraisal (1004 + 1007)", "Set by the appraiser", "Appraisal Links", "Instead of the valuation report for DSCR loans without 12 months of rental history. Billed by Appraisal Links."],
+      ["Valuation Report", "$250", "True Point Valuations (affiliated)", "After your deal passes preliminary review, before underwriting. Invoiced by and paid directly to True Point. Non-refundable."],
+      ["Full Appraisal (1004 + 1007)", "Set by the appraiser", "Appraisal Links", "Instead of the valuation report for DSCR loans without 12 months of rental history. Billed by Appraisal Links. Refundable until an appraiser accepts the order."],
       ["Credit Report", "$25", "New Vine Capital", "Collected at closing on the settlement statement. Never charged if your loan does not close."],
       ["Processing Fee: Transactional", `$${PROCESSING_FEES.transactional}`, "New Vine Capital", "Invoiced by New Vine Capital and paid before closing."],
       ["Processing Fee: EMD", `$${PROCESSING_FEES.emd}`, "New Vine Capital", "Invoiced by New Vine Capital and paid before funding."],
@@ -36,13 +36,13 @@ const sections = [
   ]],
   ["Refunds", [
     [
-      "Valuation Report: refunded in full if we decline your deal or you withdraw before the report is ordered. Once the report is ordered, the fee is non-refundable because the work has been performed. Refunds are issued by True Point Valuations to the original payment method.",
-      "Full Appraisal: governed by Appraisal Links' policy. Appraisal fees are generally non-refundable once the inspection is scheduled.",
+      "Valuation Report: paid directly to True Point Valuations and non-refundable, including if your deal is declined or withdrawn. New Vine Capital does not collect or refund this fee.",
+      "Full Appraisal: refundable until the order is accepted by an appraiser. Once an appraiser accepts the order, the fee is non-refundable. Refunds are issued through Appraisal Links.",
       "Credit Report: collected only at closing, so there is nothing to refund if the loan does not close.",
       "Processing Fee: refunded in full if New Vine Capital declines or cannot fund your transaction for reasons other than your actions. It is non-refundable if you withdraw after documents are prepared, or if the transaction does not close because of inaccurate information you provided or a failure of your contract or end buyer.",
       "Origination and funding fees: charged only when a loan closes or funds; never charged in advance.",
     ],
-    "To request a refund, email deals@newvinecapital.com with your name, property address and the fee. We respond within 5 business days and issue approved refunds within 10 business days to the original payment method.",
+    "To request a refund of a New Vine Capital fee, email deals@newvinecapital.com with your name, property address and the fee. We respond within 5 business days and issue approved refunds within 10 business days to the original payment method.",
   ]],
   ["Payment methods and disputes", [
     "Fees are paid by the method stated on each invoice. New Vine Capital does not store card or bank account numbers on its website; payments are handled by the invoicing provider. We never ask you to pay loan payments by credit card.",

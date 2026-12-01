@@ -22,6 +22,9 @@ const sections = [
     "Portal access is personal to you. Keep your password confidential and tell us promptly if you believe your account has been used without your permission. We may suspend or close access to protect the Services, other users or our business.",
     "Documents you upload must be your own or ones you are authorized to share, and must not contain malware or unlawful content.",
   ]],
+  ["Closing", [
+    "All New Vine Capital transactions close through Cornerstone Settlement Group, an affiliated title and settlement company. Closing through Cornerstone is a requirement of financing. See our Disclosures for the affiliated business disclosure.",
+  ]],
   ["Fees", [
     "Fees, when they are due and when they are refundable are described in the Fee & Refund Policy. No fee is a guarantee of approval or funding. Third-party providers, such as valuation and appraisal companies, bill their own fees under their own terms.",
   ]],
