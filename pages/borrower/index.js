@@ -40,7 +40,7 @@ export default function BorrowerHome({ user, deals }) {
       <div className="mt-8 grid gap-4">
         {deals.length === 0 && (
           <div className="border border-white/10 bg-[#111613] p-7 text-white/65">
-            No deals yet. <Link href="/submit-deal" className="font-black text-[#d5ad62] hover:underline">Submit a deal</Link> to get started.
+            No deals yet. <Link href="/borrower/new-deal" className="font-black text-[#d5ad62] hover:underline">Submit a deal</Link> to get started.
           </div>
         )}
         {deals.map((d) => (
@@ -56,7 +56,7 @@ export default function BorrowerHome({ user, deals }) {
           </Link>
         ))}
       </div>
-      {deals.length > 0 && <Link href="/submit-deal" className="mt-8 inline-flex border border-white/20 px-5 py-3 text-xs font-black uppercase text-white/70 hover:border-[#d5ad62]">Submit another deal</Link>}
+      {deals.length > 0 && <Link href="/borrower/new-deal" className="mt-8 inline-flex border border-white/20 px-5 py-3 text-xs font-black uppercase text-white/70 hover:border-[#d5ad62]">Submit another deal</Link>}
     </BorrowerLayout>
   );
 }

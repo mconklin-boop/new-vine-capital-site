@@ -14,7 +14,9 @@ export default function BorrowerLayout({ user, title, children }) {
           </Link>
           {user && (
             <div className="flex items-center gap-4 text-xs font-black uppercase">
-              <span className="hidden text-white/50 sm:inline">{user.name}</span>
+              <Link href="/borrower" className="text-white/70 hover:text-[#d5ad62]">My Deals</Link>
+              <Link href="/borrower/new-deal" className="bg-[#d5ad62] px-4 py-2 text-[#11100b]">New Deal</Link>
+              <span className="hidden text-white/50 md:inline">{user.name}</span>
               <a href="/api/portal/logout?to=borrower" className="border border-white/20 px-4 py-2 text-white/70 hover:border-[#d5ad62]">Log Out</a>
             </div>
           )}

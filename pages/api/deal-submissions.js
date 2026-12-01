@@ -1,8 +1,11 @@
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
 import { dealsInbox, escapeHtml, sendEmail, siteOrigin } from "../../lib/email";
 import { ensureBorrowerAccount } from "../../lib/borrowerPortal";
+import { getPortalSession } from "../../lib/portalAuth";
+import { requestFees } from "../../lib/feeRequests";
+import { feePackage } from "../../lib/fees";
 import { contactTypeForDeal, logActivity, upsertContact } from "../../lib/crm";
-import { BUSINESS_PRODUCTS, num, PRODUCTS, screenDeal } from "../../lib/underwriting";
+import { BUSINESS_PRODUCTS, DECISIONS, num, PRODUCTS, screenDeal } from "../../lib/underwriting";
 
 export const config = { api: { bodyParser: { sizeLimit: "64kb" } } };
 
@@ -35,6 +38,7 @@ function validDate(value) {
 function internalEmailText(lead, screen, id, origin) {
   const lines = [
     `Automatic screen: ${screen.decision} (score ${screen.score}/100)`,
+    screen.decision === DECISIONS.PASS && feePackage(lead.product, lead).applicable ? "Underwriting fee request is being sent to the borrower automatically." : null,
     "",
     `Product: ${screen.productLabel}`,
     `Contact: ${lead.contactName} | ${lead.contactEmail} | ${lead.contactPhone}`,
@@ -62,6 +66,19 @@ export default async function handler(req, res) {
   if (req.body?.website) return res.status(200).json({ ok: true });
 
   const lead = clean(req.body);
+
+  // Submitted from the borrower portal: the deal belongs to the logged-in borrower.
+  let portalUser = null;
+  try {
+    const session = await getPortalSession(req, res, { allowBorrower: true });
+    if (session?.role === "Borrower") {
+      portalUser = session;
+      lead.contactEmail = String(session.email || lead.contactEmail || "").toLowerCase();
+      if (!lead.contactName) lead.contactName = session.name;
+    }
+  } catch (error) {
+    console.error("Portal session check failed", error);
+  }
   const errors = [];
   if (!lead.contactName) errors.push("Name is required.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.contactEmail || "")) errors.push("A valid email is required.");
@@ -127,7 +144,9 @@ export default async function handler(req, res) {
   // with the portal button. If the portal step fails the borrower still gets a confirmation.
   let portal = null;
   try {
-    portal = await ensureBorrowerAccount(supabase, { email: lead.contactEmail, name: lead.contactName, phone: lead.contactPhone, company: lead.companyName || lead.businessName }, origin);
+    portal = portalUser
+      ? { userId: portalUser.id, isNew: false, link: `${origin}/borrower/deals/${id}` }
+      : await ensureBorrowerAccount(supabase, { email: lead.contactEmail, name: lead.contactName, phone: lead.contactPhone, company: lead.companyName || lead.businessName }, origin);
     update.borrower_user_id = portal.userId;
     update.portal_invited_at = new Date().toISOString();
   } catch (error) {
@@ -190,5 +209,19 @@ export default async function handler(req, res) {
   if (integrationErrors.length) console.error("Deal submission integration errors", integrationErrors);
 
   // The borrower only learns that the submission was received, never the screen result.
+  // Qualified at submission: send the underwriting fee request (and True Point invoice) now.
+  // Deals that need review wait for an admin to send it from the Deal Pipeline.
+  if (screen.decision === DECISIONS.PASS && feePackage(lead.product, lead).applicable) {
+    try {
+      const { data: saved } = await supabase.from("deal_submissions").select("*").eq("id", id).single();
+      const { update: feeUpdate, emailError, invoiceError } = await requestFees(supabase, saved, { by: "auto (pre-qualified)" });
+      const notes = [emailError && { key: "feeEmail", message: emailError }, invoiceError && { key: "truePointInvoice", message: invoiceError }].filter(Boolean);
+      await supabase.from("deal_submissions").update({ ...feeUpdate, integration_errors: [...integrationErrors, ...notes] }).eq("id", id);
+    } catch (error) {
+      console.error("Automatic fee request failed", error);
+      await supabase.from("deal_submissions").update({ integration_errors: [...integrationErrors, { key: "autoFeeRequest", message: error.message }] }).eq("id", id);
+    }
+  }
+
   return res.status(200).json({ ok: true, id });
 }
