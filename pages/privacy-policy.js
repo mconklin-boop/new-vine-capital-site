@@ -21,7 +21,7 @@ const sections = [
     "Lending partners: when a deal fits a partner's lending criteria, the partner receives an anonymized summary (deal numbers, city and state) without your name, contact information or street address. Your full file is shared only if you consented on the deal form and the partner confirms interest.",
     "Investors: approved investors may see an anonymized summary of a deal they are invited to fund. Borrower names, contact details and street addresses are not shared with investors.",
     "Affiliated providers: True Point Valuations (valuation reports) and Cornerstone Settlement Group (title and settlement, where all of our transactions close), which are affiliated with New Vine Capital, receive the information needed to perform their services.",
-    "Other service providers that help us operate, under confidentiality obligations: hosting and database (Vercel, Supabase), email delivery, payment invoicing, appraisal management (Appraisal Links), credit reporting, and bank-account linking (Plaid).",
+    "Other service providers that help us operate, under confidentiality obligations: hosting and database (Vercel, Supabase), email delivery, payment invoicing, appraisal management (Appraisal Links, ordered through True Point Valuations), credit reporting, and bank-account linking (Plaid).",
     "Title companies, senior lenders and other parties to your transaction, as needed to close it.",
     "When required by law, legal process or to protect our rights, users or the public.",
   ]], "We do not sell personal information and do not share it for others' marketing."],

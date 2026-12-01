@@ -17,11 +17,12 @@ const sections = [
   ["Report and processing fees", [
     table([
       ["Valuation Report", "$250", "True Point Valuations (affiliated)", "After your deal passes preliminary review, before underwriting. Invoiced by and paid directly to True Point. Non-refundable."],
-      ["Full Appraisal (1004 + 1007)", "Set by the appraiser", "Appraisal Links", "Instead of the valuation report for DSCR loans without 12 months of rental history. Billed by Appraisal Links. Refundable until an appraiser accepts the order."],
+      ["Full Appraisal (1004 + 1007)", "Quoted per property", "True Point Valuations (affiliated)", "Instead of the valuation report for DSCR loans without 12 months of rental history. True Point orders it through Appraisal Links and invoices you. Refundable until an appraiser accepts the order."],
       ["Credit Report", "$25", "New Vine Capital", "Collected at closing on the settlement statement. Never charged if your loan does not close."],
       ["Processing Fee: Transactional", `$${PROCESSING_FEES.transactional}`, "New Vine Capital", "Invoiced by New Vine Capital and paid before closing."],
       ["Processing Fee: EMD", `$${PROCESSING_FEES.emd}`, "New Vine Capital", "Invoiced by New Vine Capital and paid before funding."],
     ]),
+    "The full appraisal fee includes the appraiser's charge through Appraisal Links plus True Point Valuations' ordering and management fee.",
   ]],
   ["Loan fees (only if your loan closes)", [
     table([

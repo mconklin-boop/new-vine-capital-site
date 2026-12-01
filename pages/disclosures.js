@@ -16,7 +16,7 @@ const sections = [
     "We share your deal information and documents with lending partners only with your consent, given on the deal form. Before you consent, partners receive only an anonymized summary without your name, contact information or street address.",
   ]],
   ["Affiliated business disclosure", [
-    "True Point Valuations, which prepares valuation reports, and Cornerstone Settlement Group, a title and settlement company, are affiliated with New Vine Capital through common ownership. Because of this relationship, the referral may provide the owners with a financial or other benefit.",
+    "True Point Valuations, which prepares valuation reports and orders full appraisals (through Appraisal Links, with a markup for its ordering and management services), and Cornerstone Settlement Group, a title and settlement company, are affiliated with New Vine Capital through common ownership. Because of this relationship, the referral may provide the owners with a financial or other benefit.",
     "All New Vine Capital transactions close through Cornerstone Settlement Group. Closing with Cornerstone is a condition of financing, and its title and settlement charges are shown on your settlement statement. Where a valuation is required, the type of report and provider are set by our underwriting standards and disclosed before you pay.",
   ]],
   ["Investors and securities", [

@@ -11,6 +11,7 @@ export default function FeePanel({ item, onSaved }) {
   const [valuation, setValuation] = useState(pkg.valuationType);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
+  const [appraisalPrice, setAppraisalPrice] = useState("");
   if (!pkg.applicable) return null;
   const status = item.fee_status || "Not Requested";
   const requested = status !== "Not Requested";
@@ -54,6 +55,13 @@ export default function FeePanel({ item, onSaved }) {
                 <input type="checkbox" checked={Boolean(fee.paid)} disabled={!!busy} onChange={(e) => act({ action: "mark", key: fee.key, paid: e.target.checked }, fee.key)} /> Paid
               </label>
             ) : null}
+            {requested && fee.key === "appraisal" && !fee.paid && !fee.invoiceId && (
+              <span className="flex w-full flex-wrap items-center gap-2">
+                <input value={appraisalPrice} onChange={(e) => setAppraisalPrice(e.target.value)} inputMode="decimal" placeholder="Marked-up price $" className="w-40 border border-white/15 bg-[#050605] px-3 py-2 text-sm text-white" />
+                <button onClick={() => act({ action: "appraisal-invoice", amount: appraisalPrice }, "appraisal")} disabled={!!busy || !appraisalPrice} className="bg-[#d5ad62] px-3 py-2 text-xs font-black uppercase text-[#11100b] disabled:opacity-50">{busy === "appraisal" ? "Sending" : "Send Appraisal Invoice"}</button>
+                <span className="text-xs text-white/50">Creates the invoice in True Point's Stripe; Stripe emails the borrower.</span>
+              </span>
+            )}
           </li>
         ))}
       </ul>

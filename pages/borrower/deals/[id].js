@@ -76,23 +76,25 @@ function Fees({ deal, payLinks }) {
           <li key={fee.key} className="flex flex-wrap items-center justify-between gap-3 border border-white/10 p-4">
             <div>
               <p className="font-black">{fee.label} <span className="text-white/60">{fee.amount ? `$${fee.amount}` : ""}</span></p>
-              <p className="text-xs text-white/50">{fee.atClosing ? "Collected at closing on your settlement statement" : `Paid to ${fee.payee}${fee.key === "appraisal" ? " (they will send you a payment request directly)" : ""}${fee.dueBeforeClosing ? " · due before closing" : ""}`}</p>
+              <p className="text-xs text-white/50">{fee.atClosing ? "Collected at closing on your settlement statement" : `Paid to ${fee.payee}${fee.dueBeforeClosing ? " · due before closing" : ""}`}</p>
             </div>
             {fee.atClosing ? (
               <span className="text-xs font-black uppercase text-white/50">Due at closing</span>
             ) : fee.paid ? (
               <span className="text-xs font-black uppercase text-[#9be3b4]">✓ Paid</span>
-            ) : fee.key === "valuationReport" ? (
+            ) : fee.key === "appraisal" && !fee.invoiceId ? (
+              <span className="text-right text-xs font-black uppercase text-[#f0d99a]">Invoice coming from True Point</span>
+            ) : fee.key === "valuationReport" || fee.key === "appraisal" ? (
               <span className="text-right text-xs font-black uppercase text-[#f0d99a]">Invoice emailed by True Point{fee.invoiceUrl && <><br /><a href={fee.invoiceUrl} target="_blank" rel="noopener noreferrer" className="normal-case text-white/60 underline">View invoice</a></>}</span>
             ) : link ? (
               <a href={link} target="_blank" rel="noopener noreferrer" className="bg-[#d5ad62] px-4 py-3 text-xs font-black uppercase text-[#11100b]">Pay {fee.label}</a>
             ) : (
-              <span className="text-xs font-black uppercase text-[#f0d99a]">{fee.key === "appraisal" ? "Billed by Appraisal Links" : fee.key === "processingFee" ? "Invoice coming from New Vine Capital" : "Payment link coming by email"}</span>
+              <span className="text-xs font-black uppercase text-[#f0d99a]">{fee.key === "processingFee" ? "Invoice coming from New Vine Capital" : "Payment link coming by email"}</span>
             )}
           </li>
         );
       })}
-      {deal.fee_items.some((f) => f.key === "valuationReport") && <li className="text-xs text-white/45">True Point Valuations is affiliated with New Vine Capital through common ownership.</li>}
+      {deal.fee_items.some((f) => f.affiliated) && <li className="text-xs text-white/45">True Point Valuations is affiliated with New Vine Capital through common ownership.</li>}
     </ul>
   );
 }
