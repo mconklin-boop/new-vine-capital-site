@@ -3,7 +3,7 @@
 import Head from "next/head";
 import { useState } from "react";
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
-import { dealSummaryRows } from "../../lib/lendingPartners";
+import { dealSummaryRows } from "../../lib/partnerMatching";
 
 export async function getServerSideProps({ params }) {
   const supabase = getSupabaseAdmin();

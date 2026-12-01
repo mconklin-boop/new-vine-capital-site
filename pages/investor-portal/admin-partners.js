@@ -2,7 +2,7 @@ import { useState } from "react";
 import PortalLayout from "../../components/PortalLayout";
 import { requirePortalSession } from "../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
-import { PARTNER_PRODUCTS, PROPERTY_TYPES } from "../../lib/lendingPartners";
+import { PARTNER_PRODUCTS, PROPERTY_TYPES } from "../../lib/partnerMatching";
 
 const inputClass = "w-full border border-white/15 bg-[#050605] px-3 py-3 text-sm text-white focus:border-[#d5ad62] focus:outline-none";
 
