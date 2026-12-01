@@ -37,7 +37,7 @@ const sections = [
   ["Refunds", [
     [
       "Valuation Report: paid directly to True Point Valuations and non-refundable, including if your deal is declined or withdrawn. New Vine Capital does not collect or refund this fee.",
-      "Full Appraisal: refundable until the order is accepted by an appraiser. Once an appraiser accepts the order, the fee is non-refundable. Refunds are issued through Appraisal Links.",
+      "Full Appraisal: refundable until the order is accepted by an appraiser. Once an appraiser accepts the order, the fee is non-refundable. Refunds are issued by True Point Valuations.",
       "Credit Report: collected only at closing, so there is nothing to refund if the loan does not close.",
       "Processing Fee: refunded in full if New Vine Capital declines or cannot fund your transaction for reasons other than your actions. It is non-refundable if you withdraw after documents are prepared, or if the transaction does not close because of inaccurate information you provided or a failure of your contract or end buyer.",
       "Origination and funding fees: charged only when a loan closes or funds; never charged in advance.",
