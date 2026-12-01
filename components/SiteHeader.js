@@ -35,7 +35,7 @@ export default function SiteHeader() {
             Submit Deal
           </a>
           <Link href="/investor-portal" className="px-2 py-3 text-xs font-black uppercase text-white/55 transition hover:text-[#d5ad62]">
-            Investor Login
+            Login
           </Link>
         </div>
 
@@ -51,7 +51,7 @@ export default function SiteHeader() {
             Submit Deal
           </a>
           <Link href="/investor-portal" onClick={() => setOpen(false)} className="px-5 py-4 text-center text-white/55">
-            Investor Login
+            Login
           </Link>
         </nav>
       )}

@@ -28,9 +28,9 @@ export default function InvestorPortalLogin() {
       <main className="grid min-h-screen place-items-center px-5 py-16">
         <section className="w-full max-w-xl border border-white/10 bg-[#111613] p-8 shadow-2xl shadow-black/40">
           <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d5ad62]">New Vine Capital</p>
-          <h1 className="mt-3 font-serif text-5xl">Investor Portal</h1>
-          <p className="mt-4 text-lg text-white/70">Secure access for approved New Vine Capital investors.</p>
-          <p className="mt-5 border-l-4 border-[#d5ad62] bg-white/5 p-4 text-sm leading-6 text-white/70">Access to this portal is restricted to approved investors and authorized representatives only.</p>
+          <h1 className="mt-3 font-serif text-5xl">Portal Login</h1>
+          <p className="mt-4 text-lg text-white/70">Borrowers and approved investors sign in here. You will go straight to your portal.</p>
+          <p className="mt-5 border-l-4 border-[#d5ad62] bg-white/5 p-4 text-sm leading-6 text-white/70">Borrowers: your login was emailed to you when you submitted your first deal. Use Forgot password below if you need to set or reset it.</p>
 
           <form onSubmit={handleSubmit} className="mt-8 grid gap-5">
             <label className="grid gap-2 text-sm font-bold uppercase tracking-wide text-white/75">Email<input name="email" type="email" required autoComplete="email" className="bg-white px-4 py-4 text-[#050605]" /></label>
@@ -41,7 +41,7 @@ export default function InvestorPortalLogin() {
           </form>
 
           <div className="mt-6 border border-[#d5ad62]/40 bg-[#d5ad62]/10 p-5">
-            <p className="text-sm font-black uppercase tracking-wide text-[#d5ad62]">Not approved yet?</p>
+            <p className="text-sm font-black uppercase tracking-wide text-[#d5ad62]">Want to invest with New Vine Capital?</p>
             <p className="mt-2 text-sm leading-6 text-white/65">Request investor information and begin New Vine Capital's qualification and suitability review process.</p>
             <a href={siteLinks.jotformInvestorIntake} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex w-full justify-center bg-[#d5ad62] px-5 py-3 text-center text-xs font-black uppercase text-[#11100b] transition hover:bg-[#f0d99a] sm:w-auto">Become an Approved Investor</a>
           </div>
