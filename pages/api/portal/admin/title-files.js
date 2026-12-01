@@ -1,6 +1,6 @@
 import { getPortalSession, logPortalEvent } from "../../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
-import { createTitleFile, loadFile, loadSettings, logTitle } from "../../../../lib/titleFiles";
+import { createTitleFile, defaultTitleCompany, loadFile, loadSettings, logTitle } from "../../../../lib/titleFiles";
 import { CHECKLIST, PARTY_ROLES, TITLE_STATUSES, TRANSACTION_TYPES } from "../../../../lib/titleShared";
 
 const TEXT = ["property_address", "property_city", "property_state", "property_zip", "property_county", "stewart_file_number", "signing_location", "signing_notes", "lender_name", "lender_contact", "lender_email", "lender_phone", "lender_loan_number", "notes"];
@@ -16,6 +16,8 @@ function clean(body) {
   for (const k of STAMPS) if (body[k] !== undefined) out[k] = body[k] ? new Date(body[k]).toISOString() : null;
   if (body.status !== undefined && TITLE_STATUSES.includes(body.status)) out.status = body.status;
   if (body.transaction_type !== undefined && TRANSACTION_TYPES.includes(body.transaction_type)) out.transaction_type = body.transaction_type;
+  const uuid = (v) => (/^[0-9a-f-]{36}$/i.test(String(v || "")) ? v : null);
+  if (body.title_company_id !== undefined) out.title_company_id = uuid(body.title_company_id);
   if (out.property_state) out.property_state = out.property_state.toUpperCase().slice(0, 2);
   return out;
 }
@@ -40,6 +42,7 @@ export default async function handler(req, res) {
       const row = clean(req.body || {});
       if (!row.property_address) return res.status(400).json({ error: "Property address is required." });
       const parties = (req.body.parties || []).filter((p) => p?.name && PARTY_ROLES.includes(p.role)).map((p) => ({ role: p.role, name: String(p.name).slice(0, 200), email: p.email ? String(p.email).trim().toLowerCase() : null, phone: p.phone || null, company: p.company || null }));
+      if (!row.title_company_id) row.title_company_id = (await defaultTitleCompany(supabase))?.id || null;
       const file = await createTitleFile(supabase, { ...row, source: "Outside" }, { by: admin.email, parties });
       await logPortalEvent({ type: "admin_title_create", userId: admin.id, email: admin.email, resourceType: "title_file", resourceId: file.id });
       return res.status(200).json({ file });
@@ -58,6 +61,10 @@ export default async function handler(req, res) {
       update.updated_at = new Date().toISOString();
       const { error } = await supabase.from("title_files").update(update).eq("id", id);
       if (error) throw error;
+      if (update.title_company_id && update.title_company_id !== current.file.title_company_id) {
+        const { data: co } = await supabase.from("title_companies").select("name").eq("id", update.title_company_id).maybeSingle();
+        await logTitle(supabase, id, { summary: `Title company set to ${co?.name || "unknown"}${current.file.stewart_ordered_at ? " (order already sent to the previous company; send a new order)" : ""}`, by: admin.email });
+      }
       if (update.status && update.status !== current.file.status) await logTitle(supabase, id, { type: "status", summary: `Status: ${current.file.status} → ${update.status}`, by: admin.email });
       if (checklistKey) await logTitle(supabase, id, { type: "note", summary: `${done ? "Completed" : "Reopened"}: ${CHECKLIST.find(([k]) => k === checklistKey)[1]}`, by: admin.email });
       return res.status(200).json(await loadFile(supabase, id));

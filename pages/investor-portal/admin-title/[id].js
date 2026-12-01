@@ -3,7 +3,7 @@ import { useState } from "react";
 import PortalLayout from "../../../components/PortalLayout";
 import { requirePortalSession } from "../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../lib/supabaseAdmin";
-import { cornerstoneAddress, loadFile, loadSettings } from "../../../lib/titleFiles";
+import { cornerstoneAddress, listTitleCompanies, loadFile, loadSettings } from "../../../lib/titleFiles";
 import { CHECKLIST, fullAddress, money, PARTY_ROLES, TITLE_DOC_LABELS, TITLE_STATUSES, TITLE_TEMPLATES, TRANSACTION_TYPES } from "../../../lib/titleShared";
 
 const inputClass = "w-full border border-white/15 bg-[#050605] px-3 py-2 text-sm text-white focus:border-[#d5ad62] focus:outline-none";
@@ -16,8 +16,12 @@ export async function getServerSideProps(context) {
   const supabase = getSupabaseAdmin();
   const data = await loadFile(supabase, String(context.params.id));
   if (!data) return { notFound: true };
-  const settings = await loadSettings(supabase);
-  return { props: { user: result.props.user, initial: data, settings: { cornerstone_phone: settings.cornerstone_phone || "", sender_email: settings.sender_email || "", stewartSet: Boolean(settings.stewart_order_emails) }, senderSet: Boolean(cornerstoneAddress()) } };
+  const [settings, companies, { data: partners }] = await Promise.all([
+    loadSettings(supabase),
+    listTitleCompanies(supabase).catch(() => []),
+    supabase.from("lending_partners").select("id, company").eq("active", true).order("company"),
+  ]);
+  return { props: { user: result.props.user, initial: data, companies, partners: partners || [], settings: { cornerstone_phone: settings.cornerstone_phone || "", sender_email: settings.sender_email || "" }, senderSet: Boolean(cornerstoneAddress()) } };
 }
 
 function Section({ title, right, children }) {
@@ -29,11 +33,12 @@ function Section({ title, right, children }) {
   );
 }
 
-export default function TitleFile({ user, initial, settings, senderSet }) {
+export default function TitleFile({ user, initial, companies, partners, settings, senderSet }) {
   const [data, setData] = useState(initial);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState("");
   const { file, parties, activity, docs } = data;
+  const companyName = companies.find((c) => c.id === file.title_company_id)?.name || "Title Company";
   const [form, setForm] = useState(() => ({ ...file, signing_at: toLocalInput(file.signing_at) }));
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -98,17 +103,18 @@ export default function TitleFile({ user, initial, settings, senderSet }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xl font-black">{fullAddress(file) || "No address yet"}</p>
-          <p className="text-sm text-white/60">{file.transaction_type} · {file.source === "NVC" && file.deal_id ? <Link href={`/investor-portal/admin-deals/${file.deal_id}`} className="text-[#d5ad62] underline">NVC deal</Link> : "Outside file"}{file.stewart_file_number ? ` · Stewart #${file.stewart_file_number}` : ""}</p>
+          <p className="text-sm text-white/60">{file.transaction_type} · {file.source === "NVC" && file.deal_id ? <Link href={`/investor-portal/admin-deals/${file.deal_id}`} className="text-[#d5ad62] underline">NVC deal</Link> : "Outside file"}{file.stewart_file_number ? ` · ${companyName} #${file.stewart_file_number}` : ""}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select value={file.status} onChange={(e) => patch({ status: e.target.value }, "status")} className="border border-white/15 bg-[#050605] px-3 py-2 text-sm text-white">{TITLE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-          <button onClick={() => action({ action: "order-stewart" }, "stewart")} disabled={!!busy} className={`${file.stewart_ordered_at ? "border border-white/20 text-white/70" : "bg-[#d5ad62] text-[#11100b]"} px-4 py-2 text-xs font-black uppercase disabled:opacity-50`}>{busy === "stewart" ? "Sending..." : file.stewart_ordered_at ? "Resend Stewart Order" : "Order Title from Stewart"}</button>
+          <select value={file.title_company_id || ""} onChange={(e) => patch({ title_company_id: e.target.value }, "company")} className="border border-white/15 bg-[#050605] px-3 py-2 text-sm text-white"><option value="">Title company…</option>{companies.filter((c) => c.active || c.id === file.title_company_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          <button onClick={() => action({ action: "order-title" }, "order")} disabled={!!busy || !file.title_company_id} className={`${file.stewart_ordered_at ? "border border-white/20 text-white/70" : "bg-[#d5ad62] text-[#11100b]"} px-4 py-2 text-xs font-black uppercase disabled:opacity-50`}>{busy === "order" ? "Sending..." : `${file.stewart_ordered_at ? "Resend Order to" : "Order Title from"} ${companyName}`}</button>
           <Link href="/investor-portal/admin-title" className="text-xs font-black uppercase text-white/50">All files</Link>
         </div>
       </div>
-      {file.stewart_ordered_at && <p className="mt-2 text-xs text-white/50">Stewart order sent {stamp(file.stewart_ordered_at)}{file.commitment_received_at ? ` · Commitment received ${stamp(file.commitment_received_at)}` : ""}</p>}
-      {!senderSet && <p className="mt-3 text-sm text-[#f0d99a]">Cornerstone sender not set up yet, so emails and Stewart orders can't send. See Title Settings.</p>}
-      {!settings.stewartSet && <p className="mt-1 text-sm text-[#f0d99a]">No Stewart order email in Title Settings.</p>}
+      {file.stewart_ordered_at && <p className="mt-2 text-xs text-white/50">Title order sent {stamp(file.stewart_ordered_at)}{file.commitment_received_at ? ` · Commitment received ${stamp(file.commitment_received_at)}` : ""}</p>}
+      {!senderSet && <p className="mt-3 text-sm text-[#f0d99a]">Cornerstone sender not set up yet, so emails and title orders can't send.</p>}
+      {!companies.length && <p className="mt-1 text-sm text-[#f0d99a]">No title companies yet. Add one in Title Settings.</p>}
       {message && <p className="mt-3 border border-white/10 bg-white/5 p-3 text-sm font-bold text-white/80">{message}</p>}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
@@ -118,7 +124,7 @@ export default function TitleFile({ user, initial, settings, senderSet }) {
               <label className="grid gap-1 text-xs font-black uppercase text-white/50">Type<select value={form.transaction_type} onChange={set("transaction_type")} className={inputClass}>{TRANSACTION_TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
               {F("property_address", "Address")}{F("property_city", "City")}{F("property_state", "State")}{F("property_zip", "ZIP")}{F("property_county", "County")}
               {F("purchase_price", "Purchase price", { inputMode: "decimal" })}{F("loan_amount", "Loan amount", { inputMode: "decimal" })}{F("closing_date", "Closing date", { type: "date" })}
-              {F("stewart_file_number", "Stewart file #")}
+              {F("stewart_file_number", "Title company file #")}
             </div>
           </Section>
 
@@ -188,6 +194,14 @@ export default function TitleFile({ user, initial, settings, senderSet }) {
           </Section>
 
           <Section title="Lender" right={<button onClick={() => saveFields(["lender_name", "lender_contact", "lender_email", "lender_phone", "lender_loan_number"])} className="text-xs font-black uppercase text-[#d5ad62]">Save</button>}>
+            <label className="mb-3 grid gap-1 text-xs font-black uppercase text-white/50">Choose lender
+              <select value={file.lender_partner_id || (file.lender_name === "New Vine Capital" ? "nvc" : file.lender_name ? "custom" : "none")} onChange={async (e) => { if (e.target.value === "custom") return; const r = await action({ action: "set-lender", partnerId: e.target.value }, "lender"); if (r?.file) setForm((f) => ({ ...f, ...r.file })); }} className={inputClass}>
+                <option value="none">None / cash</option>
+                <option value="nvc">New Vine Capital</option>
+                {partners.map((p) => <option key={p.id} value={p.id}>{p.company}</option>)}
+                <option value="custom">Other (type below)</option>
+              </select>
+            </label>
             <div className="grid gap-3">{F("lender_name", "Company")}{F("lender_contact", "Contact")}{F("lender_email", "Email")}{F("lender_phone", "Phone")}{F("lender_loan_number", "Loan #")}</div>
           </Section>
         </div>

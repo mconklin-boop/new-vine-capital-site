@@ -1,7 +1,7 @@
 import { getPortalSession, logPortalEvent } from "../../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { safeFileName } from "../../../../lib/borrowerPortal";
-import { loadFile, loadSettings, logTitle, openTitleForDeal, orderTitleFromStewart, sendCornerstoneEmail, TITLE_BUCKET } from "../../../../lib/titleFiles";
+import { listTitleCompanies, loadFile, loadSettings, logTitle, openTitleForDeal, orderTitle, sendCornerstoneEmail, TITLE_BUCKET } from "../../../../lib/titleFiles";
 import { PARTY_ROLES, TITLE_DOC_LABELS } from "../../../../lib/titleShared";
 
 const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
@@ -17,11 +17,30 @@ export default async function handler(req, res) {
   try {
     if (b.action === "settings") {
       const row = { updated_at: new Date().toISOString() };
-      for (const k of ["stewart_order_emails", "stewart_contact_name", "cornerstone_phone", "escrow_instructions"]) if (b[k] !== undefined) row[k] = String(b[k] || "").trim().slice(0, 4000) || null;
+      for (const k of ["cornerstone_phone", "escrow_instructions"]) if (b[k] !== undefined) row[k] = String(b[k] || "").trim().slice(0, 4000) || null;
       const { error } = await supabase.from("title_settings").upsert({ id: 1, ...row });
       if (error) throw error;
       await logPortalEvent({ type: "admin_title_settings", userId: admin.id, email: by, resourceType: "title_settings" });
       return res.status(200).json({ message: "Settings saved.", settings: await loadSettings(supabase) });
+    }
+
+    if (b.action === "company-save") {
+      const row = { updated_at: new Date().toISOString() };
+      for (const k of ["name", "order_emails", "contact_name", "phone", "notes"]) if (b[k] !== undefined) row[k] = String(b[k] || "").trim().slice(0, 1000) || null;
+      if (b.active !== undefined) row.active = Boolean(b.active);
+      if (b.is_default !== undefined) row.is_default = Boolean(b.is_default);
+      if (!b.id && (!row.name || !row.order_emails)) return res.status(400).json({ error: "Company name and order email are required." });
+      if (row.order_emails && !String(row.order_emails).split(/[,\s;]+/).filter(Boolean).every(isEmail)) return res.status(400).json({ error: "Check the order email address(es)." });
+      if (row.is_default) await supabase.from("title_companies").update({ is_default: false }).neq("id", b.id || "00000000-0000-0000-0000-000000000000");
+      const query = b.id ? supabase.from("title_companies").update(row).eq("id", b.id) : supabase.from("title_companies").insert(row);
+      const { error } = await query;
+      if (error) throw error;
+      const companies = await listTitleCompanies(supabase);
+      if (companies.length && !companies.some((c) => c.is_default && c.active)) {
+        const first = companies.find((c) => c.active);
+        if (first) await supabase.from("title_companies").update({ is_default: true }).eq("id", first.id);
+      }
+      return res.status(200).json({ message: "Title company saved.", companies: await listTitleCompanies(supabase) });
     }
 
     if (b.action === "open-from-deal") {
@@ -37,10 +56,25 @@ export default async function handler(req, res) {
     let message = "Saved.";
     let extra = {};
 
-    if (b.action === "order-stewart") {
-      const result = await orderTitleFromStewart(supabase, file, { by });
+    if (b.action === "order-title" || b.action === "order-stewart") {
+      const result = await orderTitle(supabase, file, { by });
       if (!result.sent) return res.status(400).json({ error: result.reason });
-      message = "Title order emailed to Stewart.";
+      message = `Title order emailed to ${result.company.name}.`;
+    } else if (b.action === "set-lender") {
+      let lender;
+      if (b.partnerId === "nvc") lender = { lender_partner_id: null, lender_name: "New Vine Capital", lender_contact: "Michael Conklin", lender_email: process.env.DEAL_NOTIFICATION_EMAIL || "deals@newvinecapital.com", lender_phone: "720-817-4277" };
+      else if (b.partnerId === "none") lender = { lender_partner_id: null, lender_name: null, lender_contact: null, lender_email: null, lender_phone: null };
+      else {
+        const { data: p } = await supabase.from("lending_partners").select("*").eq("id", b.partnerId).maybeSingle();
+        if (!p) return res.status(404).json({ error: "Lending partner not found." });
+        lender = { lender_partner_id: p.id, lender_name: p.company, lender_contact: p.contact_name, lender_email: p.email, lender_phone: p.phone };
+      }
+      await supabase.from("title_files").update({ ...lender, updated_at: new Date().toISOString() }).eq("id", file.id);
+      // Keep one Lender party in sync with the chosen lender.
+      await supabase.from("title_parties").delete().eq("file_id", file.id).eq("role", "Lender");
+      if (lender.lender_name) await supabase.from("title_parties").insert({ file_id: file.id, role: "Lender", name: lender.lender_contact || lender.lender_name, company: lender.lender_name, email: lender.lender_email, phone: lender.lender_phone });
+      await logTitle(supabase, file.id, { summary: lender.lender_name ? `Lender set to ${lender.lender_name}` : "Lender cleared", by });
+      message = lender.lender_name ? `Lender set to ${lender.lender_name}.` : "Lender cleared.";
     } else if (b.action === "send-email") {
       const to = (b.to || []).map((e) => String(e).trim()).filter(isEmail);
       const cc = (b.cc || []).map((e) => String(e).trim()).filter(isEmail);

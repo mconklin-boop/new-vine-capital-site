@@ -56,12 +56,12 @@ export default async function handler(req, res) {
     }
   }
 
-  // Cornerstone: approval opens the title file and emails Stewart the title order.
+  // Cornerstone: approval opens the title file and emails the title company the order.
   let titleMessage = null;
   if (update.status === "Approved" && before?.status !== "Approved") {
     try {
-      const { file, stewart } = await onDealApproved(supabase, data, { by: admin.email || "admin" });
-      titleMessage = `Title file ${file.file_number} ${stewart.sent ? "opened and ordered from Stewart." : `opened; Stewart order not sent (${stewart.reason})`}`;
+      const { file, order } = await onDealApproved(supabase, data, { by: admin.email || "admin" });
+      titleMessage = `Title file ${file.file_number} ${order.sent ? `opened and ordered from ${order.company.name}.` : `opened; title order not sent (${order.reason})`}`;
     } catch (titleError) {
       console.error("Title open failed", titleError);
       titleMessage = `Title file not opened: ${titleError.message}`;
