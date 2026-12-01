@@ -5,13 +5,16 @@ import FeePanel from "../../../components/admin/FeePanel";
 import { requirePortalSession } from "../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../lib/supabaseAdmin";
 import { borrowerStage, checklistFor, OTHER_DOC } from "../../../lib/borrowerDocs";
+import { setFeePaid } from "../../../lib/feeRequests";
+import { syncInvoicePayments } from "../../../lib/truePointInvoices";
 
 export async function getServerSideProps(context) {
   const result = await requirePortalSession(context, { roles: ["Admin"] });
   if (!result.props?.user) return result;
   const supabase = getSupabaseAdmin();
-  const { data: deal } = await supabase.from("deal_submissions").select("*").eq("id", String(context.params.id)).maybeSingle();
+  let { data: deal } = await supabase.from("deal_submissions").select("*").eq("id", String(context.params.id)).maybeSingle();
   if (!deal) return { notFound: true };
+  if ((deal.fee_items || []).some((i) => i.invoiceId && !i.paid)) deal = await syncInvoicePayments(supabase, deal, setFeePaid);
   const [{ data: docs }, { data: messages }, portal] = await Promise.all([
     supabase.from("borrower_documents").select("*").eq("deal_id", deal.id).order("created_at", { ascending: false }),
     supabase.from("borrower_messages").select("*").eq("deal_id", deal.id).order("created_at", { ascending: true }),

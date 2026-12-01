@@ -46,7 +46,7 @@ export default function FeePanel({ item, onSaved }) {
       <ul className="mt-4 grid gap-2">
         {items.map((fee) => (
           <li key={fee.key} className="flex flex-wrap items-center justify-between gap-3 border border-white/10 bg-[#050605]/60 px-4 py-3 text-sm">
-            <span><strong>{fee.label}</strong> <span className="text-white/60">· {fee.amount ? `$${fee.amount}` : "billed by provider"} · paid to {fee.payee}</span></span>
+            <span><strong>{fee.label}</strong> <span className="text-white/60">· {fee.amount ? `$${fee.amount}` : "billed by provider"} · paid to {fee.payee}</span>{fee.invoiceUrl && <a href={fee.invoiceUrl} target="_blank" rel="noopener noreferrer" className="ml-2 text-xs font-black uppercase text-[#d5ad62] hover:underline">Invoice</a>}</span>
             {requested ? (
               <label className="flex items-center gap-2 text-xs font-black uppercase text-white/70">
                 <input type="checkbox" checked={Boolean(fee.paid)} disabled={!!busy} onChange={(e) => act({ action: "mark", key: fee.key, paid: e.target.checked }, fee.key)} /> Paid
@@ -58,6 +58,7 @@ export default function FeePanel({ item, onSaved }) {
       {status !== "Paid" && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button onClick={() => act({ action: "request", valuationType: valuation }, "request")} disabled={!!busy} className="bg-[#d5ad62] px-4 py-3 text-xs font-black uppercase text-[#11100b] disabled:opacity-50">{busy === "request" ? "Sending" : requested ? "Resend Fee Email" : "Send Fee Request"}</button>
+          {requested && items.some((f) => f.invoiceId && !f.paid) && <button onClick={() => act({ action: "sync" }, "sync")} disabled={!!busy} className="border border-white/20 px-4 py-3 text-xs font-black uppercase text-white/70 disabled:opacity-50">{busy === "sync" ? "Checking" : "Check Payment"}</button>}
           {!requested && item.screen_decision !== DECISIONS.PASS && <span className="text-xs text-[#f0d99a]">Screen result is {item.screen_decision}. Confirm the deal fits first.</span>}
         </div>
       )}

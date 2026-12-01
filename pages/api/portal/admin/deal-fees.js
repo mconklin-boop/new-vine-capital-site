@@ -1,6 +1,7 @@
 import { getPortalSession, logPortalEvent } from "../../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { requestFees, setFeePaid } from "../../../../lib/feeRequests";
+import { syncInvoicePayments, truePointInvoicingEnabled } from "../../../../lib/truePointInvoices";
 
 export default async function handler(req, res) {
   const admin = await getPortalSession(req, res);
@@ -16,17 +17,30 @@ export default async function handler(req, res) {
   try {
     if (action === "request") {
       if (deal.fee_status === "Paid") return res.status(400).json({ error: "Fees are already paid for this deal." });
-      const { update, missingLinks } = await requestFees(supabase, deal, { valuationType, by: admin.email });
+      const { update, missingLinks, invoiceError, emailError } = await requestFees(supabase, deal, { valuationType, by: admin.email });
       const { data, error: saveError } = await supabase.from("deal_submissions").update(update).eq("id", id).select("*").single();
       if (saveError) throw saveError;
       await logPortalEvent({ type: "admin_fee_request", userId: admin.id, email: admin.email, resourceType: "deal_submission", resourceId: id });
-      const note = missingLinks.length ? ` No payment link is set for: ${missingLinks.join(", ")}. The email says that link will follow separately, so send it yourself.` : "";
-      return res.status(200).json({ ok: true, submission: data, message: `Fee request emailed to ${deal.contact_email}.${note}` });
+      const invoice = (update.fee_items || []).find((i) => i.key === "valuationReport" && i.invoiceId);
+      const parts = [
+        emailError ? `Fee request saved, but the email failed (${emailError}). Click Resend Fee Email.` : `Fee request emailed to ${deal.contact_email}.`,
+        invoice ? "True Point invoice created for the valuation report." : null,
+        invoiceError ? `True Point invoice could not be created (${invoiceError}); the general payment link was used.` : null,
+        missingLinks.length ? `No payment link for: ${missingLinks.join(", ")}. Send that one yourself.` : null,
+      ];
+      return res.status(200).json({ ok: true, submission: data, message: parts.filter(Boolean).join(" ") });
     }
 
     if (action === "mark") {
       const { submission, allPaid } = await setFeePaid(supabase, deal, { key, paid, by: admin.email });
       return res.status(200).json({ ok: true, submission, message: allPaid ? "All fees paid. Next-step email sent to the deals inbox." : "Saved." });
+    }
+
+    if (action === "sync") {
+      if (!truePointInvoicingEnabled()) return res.status(200).json({ ok: true, submission: deal, message: "True Point invoicing is not connected." });
+      const updated = await syncInvoicePayments(supabase, deal, setFeePaid);
+      const paidNow = (updated.fee_items || []).filter((i) => i.paid).length > (deal.fee_items || []).filter((i) => i.paid).length;
+      return res.status(200).json({ ok: true, submission: updated, message: paidNow ? "Payment found and marked paid." : "No new payments yet." });
     }
 
     return res.status(400).json({ error: "Unknown action." });

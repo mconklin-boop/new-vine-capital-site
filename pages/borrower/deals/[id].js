@@ -5,6 +5,8 @@ import BorrowerLayout from "../../../components/BorrowerLayout";
 import { requirePortalSession } from "../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../lib/supabaseAdmin";
 import { BORROWER_BUCKET, feePaymentLinks, loadDealForUser } from "../../../lib/borrowerPortal";
+import { setFeePaid } from "../../../lib/feeRequests";
+import { syncInvoicePayments } from "../../../lib/truePointInvoices";
 import { BORROWER_STAGES, borrowerStage, checklistFor, OTHER_DOC } from "../../../lib/borrowerDocs";
 
 export async function getServerSideProps(context) {
@@ -12,8 +14,9 @@ export async function getServerSideProps(context) {
   if (!result.props?.user) return result;
   const user = result.props.user;
   const supabase = getSupabaseAdmin();
-  const deal = await loadDealForUser(supabase, String(context.params.id), user);
+  let deal = await loadDealForUser(supabase, String(context.params.id), user);
   if (!deal) return { notFound: true };
+  if ((deal.fee_items || []).some((i) => i.invoiceId && !i.paid)) deal = await syncInvoicePayments(supabase, deal, setFeePaid);
   const [{ data: docs }, { data: messages }] = await Promise.all([
     supabase.from("borrower_documents").select("id, created_at, requirement_key, label, file_name, file_size, status, review_note").eq("deal_id", deal.id).order("created_at", { ascending: false }),
     supabase.from("borrower_messages").select("id, created_at, sender, sender_name, body").eq("deal_id", deal.id).order("created_at", { ascending: true }),
@@ -28,7 +31,7 @@ export async function getServerSideProps(context) {
     created_at: deal.created_at,
     stage: borrowerStage(deal),
     fee_status: deal.fee_status || "Not Requested",
-    fee_items: deal.fee_items || [],
+    fee_items: (deal.fee_items || []).map(({ invoiceId, ...rest }) => rest),
     checklist: checklistFor(deal.product, deal.form_data || {}),
   };
   return { props: { user, deal: view, docs: docs || [], messages: messages || [], payLinks: feePaymentLinks(), bucket: BORROWER_BUCKET } };
@@ -68,7 +71,7 @@ function Fees({ deal, payLinks }) {
   return (
     <ul className="grid gap-3">
       {deal.fee_items.map((fee) => {
-        const link = payLinks[fee.key];
+        const link = fee.invoiceUrl || payLinks[fee.key];
         return (
           <li key={fee.key} className="flex flex-wrap items-center justify-between gap-3 border border-white/10 p-4">
             <div>
