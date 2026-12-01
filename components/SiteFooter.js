@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { FEATURES } from "../lib/features";
 
 export default function SiteFooter() {
   return (
@@ -7,12 +8,12 @@ export default function SiteFooter() {
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 lg:grid-cols-[1fr_auto_auto] lg:px-8">
         <div className="max-w-md">
           <Image src="/logo.png" alt="New Vine Capital" width={112} height={112} className="h-24 w-24 object-contain" />
-          <p className="mt-4 text-sm leading-7">Private real estate and business-purpose financing for investors, brokers, wholesalers and business owners.</p>
+          <p className="mt-4 text-sm leading-7">Private business-purpose real estate financing for investors, brokers and wholesalers.</p>
         </div>
 
         <nav className="grid content-start gap-3 text-xs font-black uppercase tracking-wide text-white/80">
           <Link href="/real-estate-funding" className="hover:text-[#d5ad62]">Real Estate</Link>
-          <Link href="/business-financing" className="hover:text-[#d5ad62]">Business</Link>
+          {FEATURES.businessFinancing && <Link href="/business-financing" className="hover:text-[#d5ad62]">Business</Link>}
           <Link href="/funding-process" className="hover:text-[#d5ad62]">Process</Link>
           <Link href="/about" className="hover:text-[#d5ad62]">About</Link>
           <Link href="/investors" className="hover:text-[#d5ad62]">Capital Partners</Link>

@@ -1,3 +1,11 @@
+import { FEATURES } from "../../lib/features";
+
+// Hidden until business financing launches (lib/features.js).
+export async function getServerSideProps() {
+  if (!FEATURES.businessFinancing) return { redirect: { destination: "/real-estate-funding", permanent: false } };
+  return { props: {} };
+}
+
 import { useEffect } from "react";
 import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";

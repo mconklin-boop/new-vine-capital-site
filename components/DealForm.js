@@ -1,6 +1,6 @@
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-import { BUSINESS_PRODUCTS, CREDIT_BANDS, PRODUCTS } from "../lib/underwriting";
+import { ACTIVE_PRODUCTS as PRODUCTS, BUSINESS_PRODUCTS, CREDIT_BANDS } from "../lib/underwriting";
 
 const inputClass = "w-full border border-white/15 bg-[#050605] px-4 py-3 text-white placeholder:text-white/30 focus:border-[#d5ad62] focus:outline-none";
 
@@ -90,7 +90,7 @@ export default function DealForm({ initial = {}, lockedEmail = null, onSubmitted
           <span>What do you need? <span className="text-[#d5ad62]">*</span></span>
           <select name="product" value={p || ""} onChange={onChange} required className={inputClass}>
             <option value="">Select a program</option>
-            {["Real Estate", "Business"].map((group) => (
+            {["Real Estate", "Business"].filter((group) => PRODUCTS.some((item) => item.group === group)).map((group) => (
               <optgroup key={group} label={`${group} Financing`}>
                 {PRODUCTS.filter((item) => item.group === group).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
               </optgroup>

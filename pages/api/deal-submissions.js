@@ -5,7 +5,7 @@ import { getPortalSession } from "../../lib/portalAuth";
 import { requestFees } from "../../lib/feeRequests";
 import { feePackage } from "../../lib/fees";
 import { contactTypeForDeal, logActivity, upsertContact } from "../../lib/crm";
-import { BUSINESS_PRODUCTS, DECISIONS, num, PRODUCTS, screenDeal } from "../../lib/underwriting";
+import { ACTIVE_PRODUCTS, BUSINESS_PRODUCTS, DECISIONS, num, screenDeal } from "../../lib/underwriting";
 
 export const config = { api: { bodyParser: { sizeLimit: "64kb" } } };
 
@@ -83,7 +83,7 @@ export default async function handler(req, res) {
   if (!lead.contactName) errors.push("Name is required.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.contactEmail || "")) errors.push("A valid email is required.");
   if ((lead.contactPhone || "").replace(/\D/g, "").length < 10) errors.push("A valid phone number is required.");
-  if (!PRODUCTS.some((p) => p.value === lead.product)) errors.push("Select a financing program.");
+  if (!ACTIVE_PRODUCTS.some((p) => p.value === lead.product)) errors.push("Select a financing program.");
   if (errors.length) return res.status(400).json({ error: errors.join(" ") });
 
   const screen = screenDeal(lead);

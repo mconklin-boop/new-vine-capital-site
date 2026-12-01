@@ -24,8 +24,9 @@ export default async function handler(req, res) {
       const invoice = (update.fee_items || []).find((i) => i.key === "valuationReport" && i.invoiceId);
       const parts = [
         emailError ? `Fee request saved, but the email failed (${emailError}). Click Resend Fee Email.` : `Fee request emailed to ${deal.contact_email}.`,
-        invoice ? "True Point invoice created for the valuation report." : null,
-        invoiceError ? `True Point invoice could not be created (${invoiceError}); the general payment link was used.` : null,
+        invoice ? "True Point invoice created and emailed to the borrower by Stripe." : null,
+        invoiceError ? `True Point invoice could not be created (${invoiceError}). Send the valuation invoice from True Point's Stripe manually.` : null,
+        !invoice && !invoiceError && (update.fee_items || []).some((i) => i.key === "valuationReport" && !i.paid) ? "True Point invoicing is not connected yet: send the valuation invoice from True Point's Stripe manually." : null,
         missingLinks.length ? `No payment link for: ${missingLinks.join(", ")}. Send that one yourself.` : null,
       ];
       return res.status(200).json({ ok: true, submission: data, message: parts.filter(Boolean).join(" ") });

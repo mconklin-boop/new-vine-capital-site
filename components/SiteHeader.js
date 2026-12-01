@@ -2,16 +2,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { siteLinks } from "../lib/siteLinks";
+import { FEATURES } from "../lib/features";
 
 const JOTFORM_URL = siteLinks.submitDeal;
 
 const navItems = [
   { href: "/real-estate-funding", label: "Real Estate" },
-  { href: "/business-financing", label: "Business" },
+  { href: "/business-financing", label: "Business", feature: "businessFinancing" },
   { href: "/funding-process", label: "Process" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
-];
+].filter((item) => !item.feature || FEATURES[item.feature]);
 
 export { JOTFORM_URL };
 

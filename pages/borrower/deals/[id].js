@@ -71,7 +71,7 @@ function Fees({ deal, payLinks }) {
   return (
     <ul className="grid gap-3">
       {deal.fee_items.map((fee) => {
-        const link = fee.invoiceUrl || payLinks[fee.key];
+        const link = payLinks[fee.key];
         return (
           <li key={fee.key} className="flex flex-wrap items-center justify-between gap-3 border border-white/10 p-4">
             <div>
@@ -80,6 +80,8 @@ function Fees({ deal, payLinks }) {
             </div>
             {fee.paid ? (
               <span className="text-xs font-black uppercase text-[#9be3b4]">✓ Paid</span>
+            ) : fee.key === "valuationReport" ? (
+              <span className="text-right text-xs font-black uppercase text-[#f0d99a]">Invoice emailed by True Point{fee.invoiceUrl && <><br /><a href={fee.invoiceUrl} target="_blank" rel="noopener noreferrer" className="normal-case text-white/60 underline">View invoice</a></>}</span>
             ) : link ? (
               <a href={link} target="_blank" rel="noopener noreferrer" className="bg-[#d5ad62] px-4 py-3 text-xs font-black uppercase text-[#11100b]">Pay {fee.label}</a>
             ) : (
