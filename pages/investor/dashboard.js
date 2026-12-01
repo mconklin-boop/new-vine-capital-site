@@ -15,6 +15,7 @@ const quickActions = [
 export async function getServerSideProps(context) {
   const auth = await requirePortalSession(context);
   if (!auth.props?.user) return auth;
+  if (auth.props.user.role === "Admin") return { redirect: { destination: "/investor-portal/admin-deal-submissions", permanent: false } };
   const data = await getInvestorDashboardData(auth.props.user);
   return { props: { user: auth.props.user, ...data } };
 }

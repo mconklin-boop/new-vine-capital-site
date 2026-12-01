@@ -18,7 +18,7 @@ export default function PortalLayout({ user, title, children }) {
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-5 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d5ad62]">New Vine Capital</p>
-            <h1 className="mt-1 font-serif text-3xl">Investor Portal</h1>
+            <h1 className="mt-1 font-serif text-3xl">{isAdmin ? "Admin Portal" : "Investor Portal"}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm text-white/70">
             <Link href="/" className="border border-[#d5ad62]/60 px-4 py-2 text-xs font-black uppercase text-[#d5ad62] hover:bg-[#d5ad62] hover:text-[#11100b]">Back to Main Site</Link>
@@ -28,7 +28,7 @@ export default function PortalLayout({ user, title, children }) {
           </div>
         </div>
         <nav className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-5 pb-5 text-xs font-black uppercase tracking-wide text-white/70 [scrollbar-width:thin] lg:px-8">
-          {nav.map(([href, label]) => <Link key={href} href={href} className="shrink-0 whitespace-nowrap border border-white/10 px-4 py-3 hover:border-[#d5ad62] hover:text-[#d5ad62]">{label}</Link>)}
+          {!isAdmin && nav.map(([href, label]) => <Link key={href} href={href} className="shrink-0 whitespace-nowrap border border-white/10 px-4 py-3 hover:border-[#d5ad62] hover:text-[#d5ad62]">{label}</Link>)}
           {isAdmin && <Link href="/investor-portal/admin-contacts" className="shrink-0 whitespace-nowrap border border-[#d5ad62]/50 bg-[#d5ad62]/10 px-4 py-3 text-[#d5ad62]">Contacts</Link>}
           {isAdmin && <Link href="/investor-portal/admin-deal-submissions" className="shrink-0 whitespace-nowrap border border-[#d5ad62]/50 bg-[#d5ad62]/10 px-4 py-3 text-[#d5ad62]">Deal Pipeline</Link>}
           {isAdmin && <Link href="/investor-portal/admin-title" className="shrink-0 whitespace-nowrap border border-[#d5ad62]/50 bg-[#d5ad62]/10 px-4 py-3 text-[#d5ad62]">Title</Link>}
@@ -42,7 +42,7 @@ export default function PortalLayout({ user, title, children }) {
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-5 lg:px-8">
         <div className="mb-8">
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d5ad62]">Private investor access</p>
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d5ad62]">{isAdmin ? "Admin" : "Private investor access"}</p>
           <h2 className="mt-2 font-serif text-4xl leading-tight md:text-5xl">{title}</h2>
         </div>
         {children}
