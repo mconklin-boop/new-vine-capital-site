@@ -76,9 +76,11 @@ function Fees({ deal, payLinks }) {
           <li key={fee.key} className="flex flex-wrap items-center justify-between gap-3 border border-white/10 p-4">
             <div>
               <p className="font-black">{fee.label} <span className="text-white/60">{fee.amount ? `$${fee.amount}` : ""}</span></p>
-              <p className="text-xs text-white/50">Paid to {fee.payee}{fee.key === "appraisal" ? " (they will send you a payment request directly)" : ""}</p>
+              <p className="text-xs text-white/50">{fee.atClosing ? "Collected at closing on your settlement statement" : `Paid to ${fee.payee}${fee.key === "appraisal" ? " (they will send you a payment request directly)" : ""}`}</p>
             </div>
-            {fee.paid ? (
+            {fee.atClosing ? (
+              <span className="text-xs font-black uppercase text-white/50">Due at closing</span>
+            ) : fee.paid ? (
               <span className="text-xs font-black uppercase text-[#9be3b4]">✓ Paid</span>
             ) : fee.key === "valuationReport" ? (
               <span className="text-right text-xs font-black uppercase text-[#f0d99a]">Invoice emailed by True Point{fee.invoiceUrl && <><br /><a href={fee.invoiceUrl} target="_blank" rel="noopener noreferrer" className="normal-case text-white/60 underline">View invoice</a></>}</span>

@@ -2,6 +2,7 @@ import { getPortalSession, logPortalEvent } from "../../../../lib/portalAuth";
 import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { screenDeal } from "../../../../lib/underwriting";
 import { logActivity } from "../../../../lib/crm";
+import { emailTeam } from "../../../../lib/borrowerPortal";
 
 const PIPELINE_STATUSES = ["New", "Contacted", "Terms Sent", "Fees Requested", "Fees Paid", "In Underwriting", "Approved", "Closed", "Declined", "Dead"];
 
@@ -33,6 +34,23 @@ export default async function handler(req, res) {
   const { data: before } = await supabase.from("deal_submissions").select("status").eq("id", id).single();
   const { data, error } = await supabase.from("deal_submissions").update(update).eq("id", id).select("*").single();
   if (error) return res.status(500).json({ error: error.message });
+
+  // Closing reminder: fees collected at closing go on the settlement statement.
+  const closingFees = (data.fee_items || []).filter((i) => i.atClosing);
+  if (update.status === "Approved" && before?.status !== "Approved" && closingFees.length) {
+    const list = closingFees.map((i) => `${i.label} $${i.amount}`).join(", ");
+    try {
+      await emailTeam(`[Closing] Add to settlement statement: ${data.contact_name}`, [
+        `${data.contact_name}'s ${data.screen_result?.productLabel || data.product} deal is approved.`,
+        data.property_address ? `Property: ${[data.property_address, data.property_city, data.property_state].filter(Boolean).join(", ")}` : null,
+        "",
+        `Add to the Cornerstone settlement statement: ${list}.`,
+      ]);
+      if (data.contact_id) await logActivity(supabase, { contactId: data.contact_id, type: "note", summary: `Closing reminder: add ${list} to settlement statement`, metadata: { dealSubmissionId: id }, createdBy: "system" });
+    } catch (reminderError) {
+      console.error("Closing reminder failed", reminderError);
+    }
+  }
 
   if (data.contact_id && update.status && before?.status !== update.status) {
     try {

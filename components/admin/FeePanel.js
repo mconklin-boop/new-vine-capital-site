@@ -46,8 +46,10 @@ export default function FeePanel({ item, onSaved }) {
       <ul className="mt-4 grid gap-2">
         {items.map((fee) => (
           <li key={fee.key} className="flex flex-wrap items-center justify-between gap-3 border border-white/10 bg-[#050605]/60 px-4 py-3 text-sm">
-            <span><strong>{fee.label}</strong> <span className="text-white/60">· {fee.amount ? `$${fee.amount}` : "billed by provider"} · paid to {fee.payee}</span>{fee.invoiceUrl && <a href={fee.invoiceUrl} target="_blank" rel="noopener noreferrer" className="ml-2 text-xs font-black uppercase text-[#d5ad62] hover:underline">Invoice</a>}</span>
-            {requested ? (
+            <span><strong>{fee.label}</strong> <span className="text-white/60">· {fee.amount ? `$${fee.amount}` : "billed by provider"} · {fee.atClosing ? "settlement statement" : `paid to ${fee.payee}`}</span>{fee.invoiceUrl && <a href={fee.invoiceUrl} target="_blank" rel="noopener noreferrer" className="ml-2 text-xs font-black uppercase text-[#d5ad62] hover:underline">Invoice</a>}</span>
+            {fee.atClosing ? (
+              <span className="text-xs font-black uppercase text-white/50">Collected at closing</span>
+            ) : requested ? (
               <label className="flex items-center gap-2 text-xs font-black uppercase text-white/70">
                 <input type="checkbox" checked={Boolean(fee.paid)} disabled={!!busy} onChange={(e) => act({ action: "mark", key: fee.key, paid: e.target.checked }, fee.key)} /> Paid
               </label>
