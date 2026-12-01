@@ -17,7 +17,6 @@ export default function SiteFooter() {
           <Link href="/funding-process" className="hover:text-[#d5ad62]">Process</Link>
           <Link href="/about" className="hover:text-[#d5ad62]">About</Link>
           <Link href="/investors" className="hover:text-[#d5ad62]">Capital Partners</Link>
-          <Link href="/privacy-policy" className="hover:text-[#d5ad62]">Privacy Policy</Link>
         </nav>
 
         <address className="grid content-start gap-2 text-sm not-italic leading-6">
@@ -30,6 +29,14 @@ export default function SiteFooter() {
         <div className="grid gap-3 border-t border-white/10 pt-6 text-xs leading-6 text-white/50 lg:col-span-3">
           <p>New Vine Capital is a trade name of Conklin Investments, Inc. New Vine Capital is not a bank. All financing is for business purposes only; we do not make consumer or owner-occupied residential loans. All loans are subject to underwriting, diligence, eligibility and final approval, and any terms provided are preliminary until approved in writing.</p>
           <p>Nothing on this website is an offer to sell or a solicitation of an offer to buy any security. All investments involve risk, including possible loss of principal.</p>
+          <p>True Point Valuations and Cornerstone Settlement Group are affiliated with New Vine Capital through common ownership. See our <Link href="/disclosures" className="underline hover:text-[#d5ad62]">Disclosures</Link>.</p>
+          <nav className="flex flex-wrap gap-x-5 gap-y-2 font-black uppercase tracking-wide text-white/70">
+            <Link href="/terms-of-service" className="hover:text-[#d5ad62]">Terms of Service</Link>
+            <Link href="/privacy-policy" className="hover:text-[#d5ad62]">Privacy Policy</Link>
+            <Link href="/fee-policy" className="hover:text-[#d5ad62]">Fee &amp; Refund Policy</Link>
+            <Link href="/disclosures" className="hover:text-[#d5ad62]">Disclosures</Link>
+            <span className="font-normal normal-case text-white/40">© {new Date().getFullYear()} New Vine Capital</span>
+          </nav>
         </div>
       </div>
     </footer>

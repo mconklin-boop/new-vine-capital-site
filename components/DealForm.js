@@ -175,7 +175,7 @@ export default function DealForm({ initial = {}, lockedEmail = null, onSubmitted
         <button type="submit" disabled={state.status !== "idle"} className="bg-[#d5ad62] px-8 py-4 text-sm font-black uppercase text-[#11100b] transition hover:bg-[#f0d99a] disabled:opacity-60">
           {state.status === "sending" ? "Submitting..." : "Submit Deal"}
         </button>
-        <p className="text-xs leading-5 text-white/45">By submitting, you agree New Vine Capital may contact you about this request. Submitting is not an application for consumer credit and is not a loan approval.</p>
+        <p className="text-xs leading-5 text-white/45">By submitting, you confirm this financing is for business purposes, agree New Vine Capital may contact you about this request, and agree to our <a href="/terms-of-service" target="_blank" className="underline">Terms of Service</a>, <a href="/privacy-policy" target="_blank" className="underline">Privacy Policy</a> and <a href="/fee-policy" target="_blank" className="underline">Fee &amp; Refund Policy</a>. Submitting is not an application for consumer credit and is not a loan approval.</p>
       </div>
     </form>
   );
