@@ -89,7 +89,7 @@ export default function InvestorProfile({ user }) {
             <Field label="Entity name"><input name="entity_name" value={form.entity_name} onChange={updateField} className={inputClass} placeholder="Individual, LLC, trust, etc." /></Field>
             <Field label="Investor type"><select name="investor_type" value={form.investor_type} onChange={updateField} className={inputClass}>{investorTypeOptions.map((option) => <option key={option}>{option}</option>)}</select></Field>
             <Field label="Estimated investment range"><select name="estimated_range" value={form.estimated_range} onChange={updateField} className={inputClass}>{investmentRangeOptions.map((option) => <option key={option}>{option}</option>)}</select></Field>
-            <Field label="Relationship source"><input name="relationship_source" value={form.relationship_source} onChange={updateField} className={inputClass} placeholder="Referral, broker, JotForm, existing relationship" /></Field>
+            <Field label="Relationship source"><input name="relationship_source" value={form.relationship_source} onChange={updateField} className={inputClass} placeholder="Referral, broker, existing relationship" /></Field>
           </div>
 
           <button disabled={busy} className="mt-6 bg-[#d5ad62] px-5 py-3 text-xs font-black uppercase text-[#11100b] disabled:opacity-50">Save Profile Updates</button>

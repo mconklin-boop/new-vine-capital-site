@@ -1,7 +1,7 @@
 import Head from "next/head";
 import Image from "next/image";
 import Link from "next/link";
-import SiteHeader, { JOTFORM_URL } from "../components/SiteHeader";
+import SiteHeader, { SUBMIT_DEAL_URL } from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import { ChecklistSection, CtaBand, Eyebrow, ProcessSection, ProductCard } from "../components/ProductSections";
 import { businessProducts, realEstateProducts } from "../lib/products";
@@ -32,7 +32,7 @@ export default function Home() {
               <h1 className="mt-5 max-w-5xl font-serif text-5xl leading-none text-white md:text-7xl">Capital for the deals banks won&apos;t touch.</h1>
               <p className="mt-7 max-w-3xl text-lg leading-8 text-white/80 md:text-xl">DSCR, fix and flip, bridge, gap, transactional and EMD financing for real estate investors, brokers and wholesalers. Underwritten on the asset and the exit, not a rigid checklist.</p>
               <div className="mt-9 flex flex-col gap-4 sm:flex-row">
-                <a href={JOTFORM_URL} className="bg-[#d5ad62] px-7 py-4 text-center text-sm font-black uppercase text-[#11100b] transition hover:bg-[#f0d99a]">Submit a Deal</a>
+                <a href={SUBMIT_DEAL_URL} className="bg-[#d5ad62] px-7 py-4 text-center text-sm font-black uppercase text-[#11100b] transition hover:bg-[#f0d99a]">Submit a Deal</a>
                 <Link href="/real-estate-funding" className="border border-white/35 px-7 py-4 text-center text-sm font-black uppercase text-white transition hover:border-[#d5ad62]">View Loan Programs</Link>
               </div>
             </div>
@@ -93,7 +93,7 @@ export default function Home() {
         <CtaBand />
       </main>
 
-      <a href={JOTFORM_URL} className="fixed bottom-4 right-4 z-40 bg-[#d5ad62] px-5 py-4 text-xs font-black uppercase text-[#11100b] shadow-2xl shadow-black/40 md:right-6">Submit Deal</a>
+      <a href={SUBMIT_DEAL_URL} className="fixed bottom-4 right-4 z-40 bg-[#d5ad62] px-5 py-4 text-xs font-black uppercase text-[#11100b] shadow-2xl shadow-black/40 md:right-6">Submit Deal</a>
       <SiteFooter />
     </div>
   );

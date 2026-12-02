@@ -141,7 +141,7 @@ export default function AdminDashboard({ user, users = [], documents = [], logs 
             <Field label="Entity Name"><input name="entity_name" autoComplete="off" className={inputClass} /></Field>
             <Field label="Estimated Range"><input name="estimated_range" autoComplete="off" className={inputClass} placeholder="Example: $25,000 - $100,000" /></Field>
             <Field label="Investor Type"><input name="investor_type" autoComplete="off" className={inputClass} placeholder="Individual, entity, advisor" /></Field>
-            <Field label="Relationship Source"><input name="relationship_source" autoComplete="off" className={inputClass} placeholder="JotForm, referral, broker" /></Field>
+            <Field label="Relationship Source"><input name="relationship_source" autoComplete="off" className={inputClass} placeholder="Referral, broker, existing relationship" /></Field>
           </div>
           <button disabled={busy} className="mt-6 bg-[#d5ad62] px-5 py-3 text-xs font-black uppercase text-[#11100b] disabled:opacity-50">Create Login & Send Invite</button>
         </form>
