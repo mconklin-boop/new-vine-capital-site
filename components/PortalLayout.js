@@ -30,6 +30,7 @@ export default function PortalLayout({ user, title, children }) {
         <nav className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-5 pb-5 text-xs font-black uppercase tracking-wide text-white/70 [scrollbar-width:thin] lg:px-8">
           {!isAdmin && nav.map(([href, label]) => <Link key={href} href={href} className="shrink-0 whitespace-nowrap border border-white/10 px-4 py-3 hover:border-[#d5ad62] hover:text-[#d5ad62]">{label}</Link>)}
           {isAdmin && <Link href="/investor-portal/admin-contacts" className="shrink-0 whitespace-nowrap border border-[#d5ad62]/50 bg-[#d5ad62]/10 px-4 py-3 text-[#d5ad62]">Contacts</Link>}
+          {isAdmin && <Link href="/investor-portal/admin-social-leads" className="shrink-0 whitespace-nowrap border border-[#d5ad62]/50 bg-[#d5ad62]/10 px-4 py-3 text-[#d5ad62]">Social Leads</Link>}
           {isAdmin && <Link href="/investor-portal/admin-deal-submissions" className="shrink-0 whitespace-nowrap border border-[#d5ad62]/50 bg-[#d5ad62]/10 px-4 py-3 text-[#d5ad62]">Deal Pipeline</Link>}
           {isAdmin && <Link href="/investor-portal/admin-title" className="shrink-0 whitespace-nowrap border border-[#d5ad62]/50 bg-[#d5ad62]/10 px-4 py-3 text-[#d5ad62]">Title</Link>}
           {isAdmin && <Link href="/investor-portal/admin-notes" className="shrink-0 whitespace-nowrap border border-[#d5ad62]/50 bg-[#d5ad62]/10 px-4 py-3 text-[#d5ad62]">Investor Notes</Link>}
